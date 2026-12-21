@@ -82,6 +82,17 @@ def create_app(config_class=Config):
 app = create_app()
 
 if __name__ == "__main__":
+    import socket
+    # Clear message if another program (or a second copy of this app) already uses port 5000
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if probe.connect_ex(("127.0.0.1", 5000)) == 0:
+            print("ERROR: Port 5000 is already in use. The app may already be running:")
+            print("       open http://127.0.0.1:5000 or close the other window first.")
+            raise SystemExit(1)
+
+    from app.services.common.ai_service import AIService
+    print(f"AI mode: {AIService.get_mode_label()}")
     print("Starting Smart Study Planner on http://127.0.0.1:5000 ...")
-    app.run(host="127.0.0.1", port=5000, debug=True, use_reloader=False)
+    print("Open http://127.0.0.1:5000 in your browser. Press CTRL+C in this terminal to stop.")
+    app.run(host="127.0.0.1", port=5000, debug=app.config.get("DEBUG", False), use_reloader=False)
 

@@ -167,7 +167,7 @@
                 <div class="card-footer bg-white border-0 p-3 pt-2">
                     <form method="POST" action="{{ url_for('app.advisor_chat') }}" id="chatForm">
                         <div class="input-group">
-                            <input type="text" name="message" id="messageInput" class="form-control rounded-start-pill ps-4 py-2.5 border-end-0" placeholder="Type your academic question or exam doubt..." required autocomplete="off">
+                            <input type="text" name="message" id="messageInput" class="form-control rounded-start-pill ps-4 py-2.5 border-end-0" placeholder="Type your academic question or exam doubt..." required maxlength="2000" autocomplete="off">
                             <button type="submit" class="btn btn-primary rounded-end-pill px-4 fw-semibold shadow-sm" id="btnSend">
                                 <i class="bi bi-send-fill me-1"></i>Send
                             </button>

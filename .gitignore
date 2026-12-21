@@ -1,4 +1,4 @@
-# Python virtual environment (each computer creates its own with start.bat)
+# Python virtual environment (each computer creates its own)
 .venv/
 venv/
 
@@ -6,5 +6,11 @@ venv/
 __pycache__/
 *.pyc
 
-# Secret keys (API keys live here - never upload to a PUBLIC repository)
+# Secret keys (the Gemini API key lives here - NEVER commit it)
 .env
+
+# Per-installation files (generated automatically)
+instance/
+
+# Client package output
+*.zip

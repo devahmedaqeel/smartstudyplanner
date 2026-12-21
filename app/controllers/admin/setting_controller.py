@@ -18,8 +18,11 @@ class AdminSettingController:
     def index():
         """Render general settings form (GET) or update platform settings (POST)."""
         current_settings = Setting.get()
-        current_api_key = AIService.get_api_key()
+        # SECURITY: the real key is never sent to the browser, only whether one is saved
+        current_api_key = None
+        openai_key_saved = bool(AIService.get_openai_key())
         ai_available = AIService.is_available()
+        ai_mode_label = AIService.get_mode_label()
 
         if request.method == "POST":
             title = request.form.get("title", "").strip()
@@ -31,11 +34,11 @@ class AdminSettingController:
 
             if not title:
                 flash("Platform title is required.", "danger")
-                return render_template("admin/setting/general.html", current_settings=current_settings, current_api_key=current_api_key, ai_available=ai_available)
+                return render_template("admin/setting/general.html", current_settings=current_settings, current_api_key=current_api_key, ai_available=ai_available, openai_key_saved=openai_key_saved, ai_mode_label=ai_mode_label)
 
             if not email or "@" not in email:
                 flash("A valid contact email address is required.", "danger")
-                return render_template("admin/setting/general.html", current_settings=current_settings, current_api_key=current_api_key, ai_available=ai_available)
+                return render_template("admin/setting/general.html", current_settings=current_settings, current_api_key=current_api_key, ai_available=ai_available, openai_key_saved=openai_key_saved, ai_mode_label=ai_mode_label)
 
             # Update settings via Setting model
             Setting.update(
@@ -46,7 +49,15 @@ class AdminSettingController:
                 status=status
             )
 
-            # Update OpenAI API Key in memory and .env file
+            # Update the developer OpenAI key only when the admin typed a new one
+            # (blank = keep the saved key) or ticked "remove saved key".
+            remove_key = request.form.get("remove_openai_key") == "1"
+            if remove_key:
+                openai_key = ""
+            elif not openai_key:
+                flash("General system settings updated successfully!", "success")
+                return redirect(url_for("admin.settings_index"))
+
             os.environ["OPENAI_API_KEY"] = openai_key
             try:
                 env_path = os.path.join(basedir, ".env")
@@ -74,5 +85,7 @@ class AdminSettingController:
             "admin/setting/general.html",
             current_settings=current_settings,
             current_api_key=current_api_key,
-            ai_available=ai_available
+            ai_available=ai_available,
+            openai_key_saved=openai_key_saved,
+            ai_mode_label=ai_mode_label
         )

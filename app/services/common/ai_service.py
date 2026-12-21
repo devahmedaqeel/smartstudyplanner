@@ -1,20 +1,26 @@
 """
 AIService
 ---------
-Dual-Engine OpenAI LLM Integration Service.
-Provides live, dynamic AI study recommendations, personalized recovery plans,
-and causal explainability insights when an OPENAI_API_KEY is configured.
+Live AI integration service (Google Gemini / OpenAI) with an offline fallback.
+Provides live study recommendations, personalized recovery plans and the
+StudyBuddy advisor chat.
 
-Features 100% graceful degradation: if the API key is missing, invalid, rate-limited,
-or the system is offline, it safely returns None so the caller smoothly falls back
-to the deterministic heuristic engine without breaking the application.
+How the live AI is reached:
+  1. GEMINI (or OpenAI) key in the local .env file -> live AI.
+     Primary model first; if Google is busy it retries, then uses backup models.
+  2. OFFLINE: no key, no internet, or every model failed ->
+     the methods return None and the caller uses the deterministic heuristic engine.
+
+The app never breaks because of the AI: every failure simply returns None.
 """
 
 import os
 import json
 import time
-import urllib.request
-import urllib.error
+from collections import deque
+
+from app.services.common.llm_client import ChatCompletionClient, GEMINI_ENDPOINT, OPENAI_ENDPOINT
+
 try:
     from flask import current_app
 except ImportError:
@@ -22,173 +28,163 @@ except ImportError:
 
 
 class AIService:
-    """Service for OpenAI Chat Completion integration with offline fallback."""
+    """Service for live AI chat completions with offline fallback."""
 
-    OPENAI_ENDPOINT = "https://api.openai.com/v1/chat/completions"
-    # Google Gemini offers an OpenAI-compatible endpoint, so the same request
-    # format works for both providers. Only the URL, key and model change.
-    GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    # Default Gemini model chain, verified with real API calls
+    # (Dec 2026): primary first, then backups used when the primary is busy/retired.
+    DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+    DEFAULT_GEMINI_BACKUP_MODELS = "gemini-3.5-flash-lite,gemini-flash-lite-latest"
+
+    # After a live AI failure, skip live AI for this many seconds so pages do not
+    # keep waiting on a broken connection (they use the offline engine instead).
+    FAILURE_COOLDOWN_SECONDS = 30
+
+    # Dashboard advice is cached for this many seconds (see generate_dashboard_recommendation)
+    RECOMMENDATION_CACHE_SECONDS = 30 * 60
+
+    # Simple rate limit: at most this many live AI requests per minute (protects the
+    # API quota from accidental floods, e.g. many quick clicks). Extra requests use offline mode.
+    MAX_LIVE_REQUESTS_PER_MINUTE = 20
+    _recent_request_times = deque()
+
+    # Remembered between calls (simple class variables)
+    last_model_used = None
+    last_failure_time = 0.0
+    _recommendation_cache = {}   # {prompt text: (time saved, advice text)}
+
+    # ------------------------------------------------------------------ #
+    # Configuration helpers
+    # ------------------------------------------------------------------ #
+    @classmethod
+    def _setting(cls, name, default=""):
+        """Read a setting from environment variables first, then Flask config."""
+        value = os.environ.get(name, "").strip()
+        if not value and current_app:
+            try:
+                value = str(current_app.config.get(name) or "").strip()
+            except Exception:
+                value = ""
+        return value or default
 
     @classmethod
     def get_gemini_key(cls):
-        """Retrieve Google Gemini API key from environment (empty if not set)."""
-        return os.environ.get("GEMINI_API_KEY", "").strip()
+        """Gemini key from the local .env (empty if not set)."""
+        return cls._setting("GEMINI_API_KEY")
 
     @classmethod
     def using_gemini(cls):
-        """True when a Gemini key is configured (Gemini takes priority over OpenAI)."""
+        """True when a developer Gemini key is set (Gemini takes priority over OpenAI)."""
         return bool(cls.get_gemini_key())
 
     @classmethod
-    def get_endpoint(cls):
-        """Return the chat completion URL of the active AI provider."""
-        if cls.using_gemini():
-            return cls.GEMINI_ENDPOINT
-        return cls.OPENAI_ENDPOINT
-
-    @classmethod
-    def get_source_label(cls):
-        """Friendly name of the active AI provider, shown on AI badges."""
-        if cls.using_gemini():
-            return f"Google Gemini ({cls.get_model()})"
-        return f"OpenAI ({cls.get_model()})"
+    def get_openai_key(cls):
+        """OpenAI key from the local .env (empty if not set)."""
+        return cls._setting("OPENAI_API_KEY")
 
     @classmethod
     def get_api_key(cls):
-        """Retrieve the active API key: Gemini first, then OpenAI."""
+        """Active key: Gemini first, then OpenAI. Never sent to the browser."""
         if cls.using_gemini():
             return cls.get_gemini_key()
-        key = os.environ.get("OPENAI_API_KEY", "").strip()
-        if not key and current_app:
-            try:
-                key = (current_app.config.get("OPENAI_API_KEY") or "").strip()
-            except Exception:
-                pass
-        return key
+        return cls.get_openai_key()
 
     @classmethod
     def get_model(cls):
-        """Retrieve the model name for the active AI provider."""
+        """Primary model name."""
         if cls.using_gemini():
-            return os.environ.get("GEMINI_MODEL", "").strip() or "gemini-2.5-flash"
-        model = os.environ.get("OPENAI_MODEL", "").strip()
-        if not model and current_app:
-            try:
-                model = (current_app.config.get("OPENAI_MODEL") or "").strip()
-            except Exception:
-                pass
-        return model or "gpt-4o-mini"
+            return cls._setting("GEMINI_MODEL", cls.DEFAULT_GEMINI_MODEL)
+        return cls._setting("OPENAI_MODEL", "gpt-4o-mini")
+
+    @classmethod
+    def get_model_chain(cls):
+        """Primary model followed by backup models."""
+        if cls.using_gemini():
+            backups = cls._setting("GEMINI_BACKUP_MODELS", cls.DEFAULT_GEMINI_BACKUP_MODELS)
+            return [cls.get_model()] + [m.strip() for m in backups.split(",")]
+        return [cls.get_model()]
+
+    @classmethod
+    def get_mode(cls):
+        """Which way live AI is reached: 'gemini', 'openai' or 'offline'."""
+        key = cls.get_api_key()
+        if key and len(key) >= 15 and not key.startswith("your_"):
+            return "gemini" if cls.using_gemini() else "openai"
+        return "offline"
+
+    @classmethod
+    def get_mode_label(cls):
+        """Human friendly description of the AI mode (shown in Admin -> Settings)."""
+        labels = {
+            "gemini": "Live AI via Gemini key (.env)",
+            "openai": "Live AI via OpenAI key (.env)",
+            "offline": "Offline heuristic mode",
+        }
+        return labels[cls.get_mode()]
+
+    @classmethod
+    def get_source_label(cls):
+        """Friendly name of the AI that produced the last answer (shown on AI badges)."""
+        model = cls.last_model_used or cls.get_model()
+        if cls.get_mode() == "openai":
+            return f"OpenAI ({model})"
+        return f"Google Gemini ({model})"
 
     @classmethod
     def is_available(cls):
-        """
-        Check if OpenAI API is configured.
-        Returns True if a valid-looking API key is provided, False otherwise.
-        """
-        key = cls.get_api_key()
-        return bool(key and len(key) >= 15 and not key.startswith("your_"))
+        """True when a live AI key is configured."""
+        return cls.get_mode() != "offline"
 
-    # Backup Gemini model, tried when the main model is busy (HTTP 503/429)
-    # or has been retired by Google (HTTP 404). It is fast and lightweight.
-    GEMINI_BACKUP_MODEL = "gemini-3.5-flash-lite"
-
-    # HTTP status codes that mean "the server is busy, try again".
-    RETRYABLE_STATUS_CODES = (429, 500, 503, 504)
-
+    # ------------------------------------------------------------------ #
+    # Sending a chat request
+    # ------------------------------------------------------------------ #
     @classmethod
-    def call_chat_completion(cls, messages, temperature=0.7, max_tokens=1200, json_mode=False, timeout=12):
+    def call_chat_completion(cls, messages, temperature=0.7, max_tokens=1200, json_mode=False, timeout=30):
         """
-        Send a chat request to the AI provider (Gemini or OpenAI).
-        Returns the text response string, or None on failure.
-
-        Reliability steps (so the demo keeps working when Google is busy):
-          1. Try the main model.
-          2. If the server is busy, wait 1 second and try the main model again.
-          3. If it still fails (Gemini only), try the backup model once.
-          4. If everything fails, return None so the caller uses the offline heuristic.
+        Ask the live AI and return the answer text, or None on any failure.
+        timeout = the maximum total seconds to wait (including retries and backup models).
         """
-        if not cls.get_api_key():
+        mode = cls.get_mode()
+        if mode == "offline":
             return None
 
-        main_model = cls.get_model()
+        # A live call failed a few seconds ago: use offline mode right away
+        if time.time() - cls.last_failure_time < cls.FAILURE_COOLDOWN_SECONDS:
+            print("[AIService] Live AI failed recently, using offline fallback for now.")
+            return None
 
-        # Steps 1 and 2: main model, with one retry when the server is busy
-        for attempt in range(2):
-            text, status = cls._send_request(main_model, messages, temperature, max_tokens, json_mode, timeout)
-            if text:
-                return text
-            if status not in cls.RETRYABLE_STATUS_CODES and status != "timeout":
-                break  # Not a "busy" error (e.g. wrong key), so retrying will not help
-            time.sleep(1)
+        # Rate limit: forget requests older than 60 seconds, then check the count
+        now = time.time()
+        while cls._recent_request_times and cls._recent_request_times[0] < now - 60:
+            cls._recent_request_times.popleft()
+        if len(cls._recent_request_times) >= cls.MAX_LIVE_REQUESTS_PER_MINUTE:
+            print("[AIService] Rate limit reached (too many AI requests this minute), using offline fallback.")
+            return None
+        cls._recent_request_times.append(now)
 
-        # Step 3: Gemini backup model
-        if cls.using_gemini() and main_model != cls.GEMINI_BACKUP_MODEL:
-            print(f"[AIService] Main model '{main_model}' failed, trying backup '{cls.GEMINI_BACKUP_MODEL}'")
-            text, status = cls._send_request(cls.GEMINI_BACKUP_MODEL, messages, temperature, max_tokens, json_mode, timeout)
-            if text:
-                return text
+        text = cls._call_direct(messages, temperature, max_tokens, json_mode, timeout)
 
-        # Step 4: give up and let the caller use the deterministic fallback
-        return None
+        if not text:
+            cls.last_failure_time = time.time()
+        return text
 
     @classmethod
-    def _send_request(cls, model, messages, temperature, max_tokens, json_mode, timeout):
-        """
-        Make ONE HTTP POST to the provider using the standard library (urllib).
-        Returns a pair: (response_text or None, status).
-        status is 200 on success, the HTTP error code, "timeout", or "error".
-        """
-        payload = {
-            "model": model,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens
-        }
-
-        if json_mode:
-            payload["response_format"] = {"type": "json_object"}
-
-        # Gemini 2.5 Flash / Flash-Lite can spend output tokens on hidden thinking,
-        # which may leave the visible answer empty. Turn thinking off for them.
-        if cls.using_gemini() and ("2.5-flash" in model or "flash-lite" in model):
-            payload["reasoning_effort"] = "none"
-
-        data_bytes = json.dumps(payload).encode("utf-8")
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {cls.get_api_key()}",
-            "User-Agent": "SmartStudyPlanner-FYP/2026"
-        }
-
-        req = urllib.request.Request(cls.get_endpoint(), data=data_bytes, headers=headers, method="POST")
-
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as response:
-                parsed = json.loads(response.read().decode("utf-8"))
-                choices = parsed.get("choices", [])
-                if choices:
-                    content = choices[0].get("message", {}).get("content", "")
-                    return content, 200
-                return None, "error"
-        except urllib.error.HTTPError as he:
-            try:
-                err_body = he.read().decode("utf-8")
-                print(f"[AIService] HTTPError {he.code} ({model}): {err_body[:300]}")
-            except Exception:
-                print(f"[AIService] HTTPError {he.code} ({model})")
-            # 404 = model retired; treat it like "busy" so the backup model is tried
-            if he.code == 404:
-                return None, 503
-            return None, he.code
-        except (TimeoutError, OSError) as te:
-            if isinstance(te, urllib.error.URLError) and not isinstance(getattr(te, "reason", None), TimeoutError):
-                print(f"[AIService] Network error (no internet?): {te.reason}")
-                return None, "error"
-            print(f"[AIService] Request timed out ({model})")
-            return None, "timeout"
-        except Exception as ex:
-            print(f"[AIService] Unexpected error in _send_request: {ex}")
-            return None, "error"
+    def _call_direct(cls, messages, temperature, max_tokens, json_mode, timeout):
+        """Call Gemini/OpenAI with the key from the local .env (retries + backup models)."""
+        is_gemini = cls.using_gemini()
+        client = ChatCompletionClient(
+            api_key=cls.get_api_key(),
+            models=cls.get_model_chain(),
+            endpoint=GEMINI_ENDPOINT if is_gemini else OPENAI_ENDPOINT,
+            is_gemini=is_gemini,
+            log_prefix="[AIService]",
+        )
+        result = client.chat(messages, temperature=temperature, max_tokens=max_tokens,
+                             json_mode=json_mode, time_budget=timeout)
+        if result.ok:
+            cls.last_model_used = result.model
+            return result.text
+        print(f"[AIService] Live AI unavailable ({result.error}), using offline fallback.")
+        return None
 
     @classmethod
     def generate_recovery_plan(cls, exam_data, pending_topics, assessment_data, user_profile):
@@ -298,12 +294,18 @@ Return a JSON object with EXACTLY this structure:
             {"role": "user", "content": user_prompt}
         ]
 
-        raw_response = cls.call_chat_completion(messages, temperature=0.6, json_mode=True, timeout=15)
+        raw_response = cls.call_chat_completion(messages, temperature=0.6, json_mode=True, timeout=40)
         if not raw_response:
             return None
 
         try:
-            parsed = json.loads(raw_response)
+            # Some models wrap JSON in ```json ... ``` fences: remove them first
+            cleaned = raw_response.strip()
+            if cleaned.startswith("```"):
+                cleaned = cleaned.strip("`")
+                if cleaned.lower().startswith("json"):
+                    cleaned = cleaned[4:]
+            parsed = json.loads(cleaned.strip())
             if "strategy_summary" in parsed and "recovery_actions" in parsed and isinstance(parsed["recovery_actions"], list):
                 # Ensure daily_extra_hours_needed is a valid float
                 parsed["daily_extra_hours_needed"] = round(float(parsed.get("daily_extra_hours_needed", 1.0)), 1)
@@ -344,9 +346,18 @@ Return a JSON object with EXACTLY this structure:
             }
         ]
 
-        raw = cls.call_chat_completion(messages, temperature=0.7, max_tokens=150, timeout=8)
+        # Reuse the same advice for 30 minutes while the student's situation is unchanged.
+        # This keeps the dashboard fast and saves API quota (it loads very often).
+        cache_key = messages[1]["content"]
+        cached = cls._recommendation_cache.get(cache_key)
+        if cached and time.time() - cached[0] < cls.RECOMMENDATION_CACHE_SECONDS:
+            return cached[1]
+
+        raw = cls.call_chat_completion(messages, temperature=0.7, max_tokens=150, timeout=12)
         if raw:
-            return raw.strip().replace('"', '')
+            advice = raw.strip().replace('"', '')
+            cls._recommendation_cache[cache_key] = (time.time(), advice)
+            return advice
         return None
 
     @classmethod
@@ -370,7 +381,7 @@ Return a JSON object with EXACTLY this structure:
                     messages.append({"role": msg.get("role", "user"), "content": msg.get("content", "")})
                 messages.append({"role": "user", "content": user_message})
 
-                response = cls.call_chat_completion(messages, temperature=0.7, max_tokens=600, timeout=12)
+                response = cls.call_chat_completion(messages, temperature=0.7, max_tokens=600, timeout=30)
                 if response:
                     return {
                         "reply": response.strip(),

@@ -250,9 +250,9 @@ class RadarService:
                     actions = ai_result["recovery_actions"]
                     daily_extra = ai_result.get("daily_extra_hours_needed", daily_extra)
                     ai_generated = 1
-                    print(f"[RadarService] Successfully synthesized OpenAI-powered recovery plan for exam #{exam_id}")
+                    print(f"[RadarService] Successfully synthesized live AI recovery plan for exam #{exam_id}")
             except Exception as ai_err:
-                print(f"[RadarService] OpenAI generation failed ({ai_err}), engaging deterministic heuristic fallback.")
+                print(f"[RadarService] Live AI generation failed ({ai_err}), engaging deterministic heuristic fallback.")
                 ai_generated = 0
 
         # 2. Fallback to Deterministic Heuristic Engine if AI is unconfigured or failed

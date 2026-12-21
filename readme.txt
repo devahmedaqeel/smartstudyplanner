@@ -9,56 +9,73 @@ Smart Study Planner is an undergraduate Final Year Project (FYP) engineered to
 proactively detect academic risk before it is too late. Unlike passive to-do lists
 or calendars, it calculates multi-factor exam readiness, provides evidence-based
 explainability, and synthesizes an actionable, 1-click adoptable recovery roadmap.
-The system is 100% offline-safe with zero external CDN or cloud API dependencies.
+All pages work offline with zero external CDNs; live Gemini AI is used when the
+internet is available, with an automatic offline fallback.
 
 
-2. STEP-BY-STEP NEW SYSTEM SETUP
---------------------------------
-QUICK START (Windows): just double-click start.bat
-   It creates the virtual environment, installs packages, and opens
-   http://127.0.0.1:5000 in your browser automatically.
+2. INSTALLATION GUIDE (VISUAL STUDIO CODE)
+------------------------------------------
+REQUIREMENTS
+   * Windows 10/11 (macOS/Linux also work)
+   * Python 3.10 or newer: https://www.python.org/downloads/
+     IMPORTANT (Windows): tick "Add python.exe to PATH" during installation.
+   * Visual Studio Code: https://code.visualstudio.com/
+   * Internet connection (for installing packages and for live Gemini AI)
 
-Manual steps (Windows/Mac/Linux):
+STEP 1 - Extract the ZIP
+   Right-click SmartStudyPlanner_Client.zip -> "Extract All...".
 
-STEP 1: Open Terminal / Command Prompt / PowerShell in the project root folder:
-   cd path/to/SmartStudyPlanner
+STEP 2 - Open the folder in VS Code
+   VS Code -> File -> Open Folder... -> select the extracted "SmartStudyPlanner" folder.
 
-STEP 2: Create a Python Virtual Environment:
-   python -m venv .venv
+STEP 3 - Open the terminal
+   VS Code menu: Terminal -> New Terminal.
 
-STEP 3: Activate the Virtual Environment:
-   * Windows (PowerShell):
-     .\.venv\Scripts\Activate.ps1
-   * Windows (CMD):
-     .venv\Scripts\activate.bat
-   * macOS / Linux:
-     source .venv/bin/activate
+STEP 4 - First time only: create the environment and install packages
+   Windows (PowerShell terminal):
+      python -m venv .venv
+      .\.venv\Scripts\Activate.ps1
+      pip install -r requirements.txt
 
-STEP 4: Install Dependencies:
-   pip install -r requirements.txt
+   macOS / Linux:
+      python3 -m venv .venv
+      source .venv/bin/activate
+      pip install -r requirements.txt
 
-STEP 5: Initialize Database & Run Migrations:
-   * Option A (Recommended for Presentation / Demo):
-     python migrate.py fresh
-     python migrate.py demo
-     (This creates tables, seeds admin, and creates the showcase demo student with live data!)
+   If PowerShell says "running scripts is disabled", run this once, then activate again:
+      Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
-   * Option B (Basic Empty Database with Admin Only):
-     python migrate.py fresh
+STEP 5 - Run the app
+      python run.py
 
-STEP 6: Start the Local Development Server:
-   python run.py
+   The terminal shows "AI mode: Live AI via Gemini key (.env)".
+   Open http://127.0.0.1:5000 in your browser.
 
-   The application will be live at:
-   http://127.0.0.1:5000
+STEP 6 - Stop the app
+   Click in the terminal and press CTRL+C.
 
-AI API KEY SETUP (Google Gemini or OpenAI):
-   Open the .env file and set GEMINI_API_KEY=your-key (or OPENAI_API_KEY),
-   or enter it via Admin Portal -> Settings. Then restart python run.py.
-   If Gemini is busy, the system retries and switches to a backup model.
-   If no key is set (or no internet), it operates in offline mode with
-   built-in deterministic heuristics - every feature still works.
+NEXT TIME: open the folder in VS Code, open a terminal, then run:
+      .\.venv\Scripts\Activate.ps1      (macOS/Linux: source .venv/bin/activate)
+      python run.py
 
+LIVE GEMINI AI
+   The Gemini API key is already configured in the .env file in the project folder,
+   so no key needs to be entered. AI features: StudyBuddy AI Advisor, Dashboard
+   recommendations, and Risk Radar recovery plans.
+   If the main Gemini model is busy, the app retries and switches to backup models
+   automatically. Without internet (or if Gemini is down) every feature still works
+   using the built-in offline engine (badges show "Rule-Based" / "Offline").
+   Keep the .env file private: it contains the API key.
+
+TROUBLESHOOTING
+   * "python is not recognized"   -> reinstall Python with "Add python.exe to PATH"
+                                     ticked, then restart VS Code.
+   * "No module named flask"      -> activate the environment (STEP 4), then
+                                     pip install -r requirements.txt
+   * "Port 5000 is already in use"-> the app is already running in another terminal.
+   * AI shows "Offline" / "Rule-Based" -> check the internet connection, and that
+                                     .env contains GEMINI_API_KEY=...
+   * Reset the demo data          -> python migrate.py demo
 
 
 3. DEFAULT PORTALS & LOGIN CREDENTIALS

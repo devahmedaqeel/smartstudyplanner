@@ -111,7 +111,7 @@
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <label class="form-label fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                                     <i class="bi bi-robot text-primary"></i>
-                                    <span>OpenAI API Configuration (Optional)</span>
+                                    <span>Live AI Configuration</span>
                                 </label>
                                 {% if ai_available %}
                                     <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1">
@@ -126,12 +126,20 @@
                             <div class="input-group">
                                 <span class="input-group-text bg-light text-muted"><i class="bi bi-key-fill"></i></span>
                                 <input type="password" name="openai_api_key" class="form-control font-monospace"
-                                       placeholder="sk-proj-..."
-                                       value="{{ current_api_key or '' }}" autocomplete="off">
+                                       placeholder="{{ 'A key is saved - type a new one to replace it' if openai_key_saved else 'sk-proj-... (optional)' }}"
+                                       value="" autocomplete="off">
                             </div>
                             <div class="form-text small">
-                                Optional API key for live AI recommendations. Leave blank to run in offline heuristic mode.
+                                Current mode: <strong>{{ ai_mode_label }}</strong>.
+                                The Gemini key is read from the project's .env file.
+                                This optional field sets an OpenAI key instead; leave it blank to keep the current setting.
                             </div>
+                            {% if openai_key_saved %}
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" name="remove_openai_key" value="1" id="removeOpenaiKey">
+                                <label class="form-check-label small" for="removeOpenaiKey">Remove the saved OpenAI key</label>
+                            </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>

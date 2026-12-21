@@ -3,16 +3,20 @@ AppAdvisorController
 --------------------
 Handles the AI Academic Advisor Copilot ("StudyBuddy AI").
 Provides conversational study strategy guidance, conceptual explanations,
-and exam triage using the Dual-Engine AIService (OpenAI when key present,
-deterministic offline knowledge base when unconfigured or offline).
+and exam triage using AIService (live Gemini AI through the secure backend, or the
+deterministic offline knowledge base when live AI is unavailable).
 """
 
-from flask import render_template, request, redirect, url_for, session, jsonify, g
+from flask import render_template, request, redirect, url_for, session, jsonify, g, flash
 from core import query
 from app.models.exam import Exam
 from app.models.risk_assessment import RiskAssessment
 from app.models.subject import Subject
 from app.services.common.ai_service import AIService
+from app.services.app.advisor_history_service import AdvisorHistoryService
+
+# Longest question a student may send (keeps AI requests small and safe)
+MAX_MESSAGE_LENGTH = 2000
 
 
 class AppAdvisorController:
@@ -28,8 +32,8 @@ class AppAdvisorController:
         exams = Exam.get_by_user(student_id, status=1)
         subjects = Subject.get_by_user(student_id, status=1)
 
-        # Retrieve chat history from session or initialize
-        chat_history = session.get("advisor_chat_history", [])
+        # Retrieve chat history from the student's history file
+        chat_history = AdvisorHistoryService.load(student_id)
 
         # Default greeting if empty
         if not chat_history:
@@ -45,7 +49,7 @@ class AppAdvisorController:
                     "badge": "bg-primary-subtle text-primary border border-primary-subtle"
                 }
             ]
-            session["advisor_chat_history"] = chat_history
+            AdvisorHistoryService.save(student_id, chat_history)
 
         # Recommended quick prompt questions
         quick_prompts = [
@@ -83,6 +87,12 @@ class AppAdvisorController:
                 return jsonify({"error": "Message is required"}), 400
             return redirect(url_for("app.advisor_index"))
 
+        if len(user_message) > MAX_MESSAGE_LENGTH:
+            if request.is_json:
+                return jsonify({"error": f"Message is too long (max {MAX_MESSAGE_LENGTH} characters)"}), 400
+            flash(f"Your message is too long. Please keep it under {MAX_MESSAGE_LENGTH} characters.", "warning")
+            return redirect(url_for("app.advisor_index"))
+
         # Build real-time student context for the AI
         exams = Exam.get_by_user(student_id, status=1)
         high_risk_exams = []
@@ -97,17 +107,18 @@ class AppAdvisorController:
             f"Active Urgent Exams: {', '.join(high_risk_exams) if high_risk_exams else 'No acute high-risk exams'}"
         )
 
-        chat_history = session.get("advisor_chat_history", [])
+        chat_history = AdvisorHistoryService.load(student_id)
+
+        # Generate response via AIService. The earlier messages are passed as
+        # history; the new question is passed separately (so it is not sent twice).
+        ai_response = AIService.chat_with_advisor(
+            user_message=user_message,
+            chat_history=[m for m in chat_history if m.get("role") in ("user", "assistant")],
+            student_context=context_summary
+        )
 
         # Append student message
         chat_history.append({"role": "user", "content": user_message})
-
-        # Generate response via AIService
-        ai_response = AIService.chat_with_advisor(
-            user_message=user_message,
-            chat_history=chat_history,
-            student_context=context_summary
-        )
 
         # Append assistant message
         chat_history.append({
@@ -117,12 +128,8 @@ class AppAdvisorController:
             "badge": ai_response.get("badge", "bg-primary-subtle text-primary border border-primary-subtle")
         })
 
-        # Keep history manageable (last 16 messages)
-        if len(chat_history) > 16:
-            chat_history = chat_history[-16:]
-
-        session["advisor_chat_history"] = chat_history
-        session.modified = True
+        # Save (the service keeps only the most recent messages)
+        AdvisorHistoryService.save(student_id, chat_history)
 
         if request.is_json:
             return jsonify({
@@ -136,6 +143,7 @@ class AppAdvisorController:
     @staticmethod
     def clear():
         """Clear conversation history."""
-        session.pop("advisor_chat_history", None)
+        AdvisorHistoryService.clear(g.current_student["id"])
+        session.pop("advisor_chat_history", None)  # remove old cookie-based history too
         return redirect(url_for("app.advisor_index"))
 
