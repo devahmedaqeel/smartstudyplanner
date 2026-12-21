@@ -1,0 +1,224 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Weekly Study Timetable — {{ settings.title if settings and settings.title else 'Smart Study Planner' }}{% endblock %}
+
+{% block head_extra %}
+<style>
+.timetable-cell {
+    min-height: 125px;
+    height: 100%;
+    background: #ffffff;
+    transition: background 0.15s ease;
+    vertical-align: top;
+}
+.timetable-cell:hover {
+    background: #f8fafc;
+}
+.timetable-cell.today-cell {
+    background: #f0f7ff !important;
+    border-left: 2px solid #0d6efd;
+}
+.timetable-block {
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.8rem;
+    border-left: 3.5px solid;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+.timetable-block:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+}
+@media print {
+    .sb-topnav, #layoutSidenav_nav, .breadcrumb, .d-print-none, footer, .btn {
+        display: none !important;
+    }
+    #layoutSidenav_content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+    body {
+        background: #fff !important;
+        color: #000 !important;
+    }
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Printable Official Header -->
+    <div class="d-none d-print-block mb-4 text-center border-bottom pb-3">
+        <h4 class="fw-bold mb-1">UNIVERSITY OF KOTLI AZAD JAMMU AND KASHMIR</h4>
+        <h6 class="text-secondary mb-1">Department of Software Engineering &bull; Final Year Project (FYP 2026)</h6>
+        <h5 class="text-primary fw-bold mt-2 mb-0">OFFICIAL 7-DAY WEEKLY STUDY TIMETABLE</h5>
+        <div class="small text-muted mt-2">
+            Student: <strong>{{ g.current_student.full_name }}</strong> (@{{ g.current_student.username }}) &bull;
+            Week: <strong>{{ monday_formatted }} &ndash; {{ sunday_formatted }}</strong>
+        </div>
+    </div>
+
+    <!-- Header Strip -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center my-4 gap-3 d-print-none">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <h1 class="h3 mb-0 text-gray-800 fw-bold">
+                    <i class="bi bi-calendar3-week text-primary me-2"></i>Weekly Visual Timetable
+                </h1>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-pill small fw-semibold shadow-2xs">
+                    {{ monday_formatted }} &ndash; {{ sunday_formatted }}
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Visual 7-day schedule mapping across Morning, Afternoon, Evening, and Night time blocks.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <!-- Week Navigation Controls -->
+            <div class="btn-group btn-group-sm shadow-sm" role="group">
+                <a href="{{ url_for('app.timetable_index', week=week_offset - 1) }}" class="btn btn-outline-secondary px-3" title="Previous Week">
+                    <i class="bi bi-chevron-left"></i> Prev Week
+                </a>
+                <a href="{{ url_for('app.timetable_index', week=0) }}" class="btn btn-outline-secondary px-3 {% if week_offset == 0 %}active fw-bold{% endif %}">
+                    Current Week
+                </a>
+                <a href="{{ url_for('app.timetable_index', week=week_offset + 1) }}" class="btn btn-outline-secondary px-3" title="Next Week">
+                    Next Week <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+            <button type="button" class="btn btn-outline-dark btn-sm px-3 shadow-sm fw-semibold" onclick="window.print();">
+                <i class="bi bi-printer me-1"></i>Print Timetable
+            </button>
+            <a href="{{ url_for('app.sessions_create') }}" class="btn btn-primary btn-sm px-3 shadow-sm">
+                <i class="bi bi-calendar-plus me-1"></i>Schedule Block
+            </a>
+        </div>
+    </div>
+
+    <!-- Metric Strip -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm border-start border-primary border-4 py-2">
+                <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-xs fw-bold text-primary text-uppercase d-block">Scheduled Workload</span>
+                        <span class="h5 fw-bold text-dark mb-0">{{ total_week_hours }} hrs</span>
+                        <small class="text-muted">Across {{ total_sessions_count }} session blocks</small>
+                    </div>
+                    <div class="p-2.5 bg-primary-subtle text-primary rounded-circle">
+                        <i class="bi bi-calendar-check fs-5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm border-start border-success border-4 py-2">
+                <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-xs fw-bold text-success text-uppercase d-block">Completed This Week</span>
+                        <span class="h5 fw-bold text-success mb-0">{{ completed_week_hours }} hrs</span>
+                        <small class="text-muted">Verified reflection logs</small>
+                    </div>
+                    <div class="p-2.5 bg-success-subtle text-success rounded-circle">
+                        <i class="bi bi-check-circle-fill fs-5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm border-start border-info border-4 py-2">
+                <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-xs fw-bold text-info text-uppercase d-block">Daily Average Commitment</span>
+                        <span class="h5 fw-bold text-dark mb-0">{{ (total_week_hours / 7.0)|round(1) }} hrs/day</span>
+                        <small class="text-muted">Target: {{ (g.current_student.preferred_daily_hours if g.current_student else 3.0) }}h/day</small>
+                    </div>
+                    <div class="p-2.5 bg-info-subtle text-info rounded-circle">
+                        <i class="bi bi-speedometer fs-5"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7-Day Visual Timetable Grid Card -->
+    <div class="card border-0 shadow-sm rounded-4 mb-5 overflow-hidden">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered mb-0 align-middle">
+                    <!-- Table Header: Days of the Week -->
+                    <thead class="table-light text-center">
+                        <tr>
+                            <th style="width: 130px;" class="py-3 text-muted text-uppercase text-xs">Timeslot</th>
+                            {% for wd in week_days %}
+                            <th class="py-2.5 {% if wd.is_today %}bg-primary text-white border-primary{% else %}text-dark{% endif %}" style="min-width: 140px;">
+                                <div class="fw-bold fs-6">{{ wd.day_name }}</div>
+                                <div class="small {% if wd.is_today %}text-white-50{% else %}text-muted{% endif %} text-xs">{{ wd.formatted }}</div>
+                            </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Timeslot Bands Rows -->
+                        {% for ts in timeslots %}
+                        <tr>
+                            <!-- Timeslot Label Column -->
+                            <td class="text-center bg-light py-3">
+                                <div class="fw-bold text-dark small">
+                                    <i class="bi {{ ts.icon }} text-primary me-1"></i>{{ ts.label }}
+                                </div>
+                                <span class="text-muted text-2xs">{{ ts.time_range }}</span>
+                            </td>
+
+                            <!-- 7 Day Columns for this Timeslot -->
+                            {% for wd in week_days %}
+                            {% set cell_sessions = grid[wd.date_str][ts.id] %}
+                            <td class="timetable-cell {% if wd.is_today %}today-cell{% endif %} p-2">
+                                {% if cell_sessions %}
+                                    {% for sess in cell_sessions %}
+                                    <div class="timetable-block" style="border-left-color: {{ sess.color_accent or '#4e73df' }};">
+                                        <div class="d-flex justify-content-between align-items-start mb-1">
+                                            <span class="badge bg-light text-dark border text-2xs fw-bold">{{ sess.subject_code }}</span>
+                                            <span class="badge {% if sess.session_status == 'COMPLETED' %}bg-success{% elif sess.session_status == 'MISSED' %}bg-danger{% else %}bg-primary{% endif %} text-2xs px-1.5 py-0.5">
+                                                {{ sess.session_status }}
+                                            </span>
+                                        </div>
+                                        <div class="fw-bold text-dark text-truncate small" title="{{ sess.title }}">
+                                            {{ sess.title }}
+                                        </div>
+                                        <div class="text-muted text-2xs d-flex justify-content-between mt-1">
+                                            <span><i class="bi bi-clock me-1"></i>{{ sess.start_time[11:16] }}</span>
+                                            <span>{{ sess.duration_minutes }}m</span>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <!-- Empty Slot Placeholder -->
+                                    <div class="text-center py-3 text-muted" style="opacity: 0.35;">
+                                        <i class="bi bi-dash fs-4"></i>
+                                    </div>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer bg-light border-top py-2.5 small text-muted d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-info-circle me-1"></i>Colors match your subject accent badges. Sessions automatically transition to 'MISSED' if unlogged past scheduled window.</span>
+            <span class="badge bg-white text-dark border"><i class="bi bi-lightbulb-fill text-warning me-1"></i>Tip: Click 'Focus Timer' to start deep work</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

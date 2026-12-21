@@ -1,0 +1,364 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Productivity & Visual Analytics — {{ settings.title if settings and settings.title else 'Smart Study Planner' }}{% endblock %}
+
+{% block head_extra %}
+<style>
+@media print {
+    .sb-topnav, #layoutSidenav_nav, .breadcrumb, .d-print-none, footer, .btn {
+        display: none !important;
+    }
+    #layoutSidenav_content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+    body {
+        background: #fff !important;
+        color: #000 !important;
+    }
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Printable Official Header -->
+    <div class="d-none d-print-block mb-4 text-center border-bottom pb-3">
+        <h4 class="fw-bold mb-1">UNIVERSITY OF KOTLI AZAD JAMMU AND KASHMIR</h4>
+        <h6 class="text-secondary mb-1">Department of Software Engineering &bull; Final Year Project (FYP 2026)</h6>
+        <h5 class="text-primary fw-bold mt-2 mb-0">STUDENT PRODUCTIVITY &amp; STUDY ANALYTICS REPORT</h5>
+        <div class="small text-muted mt-2">
+            Student: <strong>{{ g.current_student.full_name }}</strong> (@{{ g.current_student.username }})
+        </div>
+    </div>
+
+    <!-- Header Strip -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center my-4 gap-3 d-print-none">
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <h1 class="h3 mb-0 text-gray-800 fw-bold">
+                    <i class="bi bi-graph-up text-primary me-2"></i>Productivity &amp; Study Analytics
+                </h1>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-pill small fw-semibold shadow-2xs">
+                    <i class="bi bi-bar-chart-line-fill me-1"></i>Visual Metrics &bull; 100% Offline
+                </span>
+            </div>
+            <p class="text-muted small mb-0">
+                Data-driven tracking of scheduled commitment vs logged execution, subject allocations, and focus quality.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button" class="btn btn-outline-dark btn-sm px-3 shadow-sm fw-semibold" onclick="window.print();">
+                <i class="bi bi-printer me-1"></i>Print Report / PDF
+            </button>
+            <a href="{{ url_for('app.sessions_index') }}" class="btn btn-outline-primary btn-sm px-3 shadow-sm">
+                <i class="bi bi-clock-history me-1"></i>View Session Logs
+            </a>
+            <a href="{{ url_for('app.radar_index') }}" class="btn btn-primary btn-sm px-3 shadow-sm">
+                <i class="bi bi-shield-shaded me-1"></i>Risk Radar
+            </a>
+        </div>
+    </div>
+
+    <!-- Top 4 KPI Metric Cards -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Total Study Hours -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-primary border-4 h-100 py-2">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">Lifetime Study Time</div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">{{ summary.total_logged_hours }} <span class="fs-6 fw-normal text-muted">hrs</span></div>
+                            <small class="text-muted">Past 7 Days: {{ summary.week_logged_hours }} hrs</small>
+                        </div>
+                        <div class="col-auto">
+                            <div class="bg-primary-subtle text-primary p-3 rounded-circle">
+                                <i class="bi bi-hourglass-split fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Session Adherence Rate -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-success border-4 h-100 py-2">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-success text-uppercase mb-1">Session Adherence</div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">{{ summary.completion_rate }}%</div>
+                            <small class="text-muted">{{ summary.completed_count }} completed / {{ summary.missed_count }} missed</small>
+                        </div>
+                        <div class="col-auto">
+                            <div class="bg-success-subtle text-success p-3 rounded-circle">
+                                <i class="bi bi-check2-all fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Average Focus Quality -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-warning border-4 h-100 py-2">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">Avg Focus Quality</div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">{{ summary.avg_focus }} <span class="fs-6 text-muted">/ 5.0</span></div>
+                            <small class="text-muted">Based on reflection metrics</small>
+                        </div>
+                        <div class="col-auto">
+                            <div class="bg-warning-subtle text-warning p-3 rounded-circle">
+                                <i class="bi bi-star-fill fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Study Streak -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-danger border-4 h-100 py-2">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-danger text-uppercase mb-1">Consistency Streak</div>
+                            <div class="h5 mb-0 fw-bold text-danger">{{ streak.streak_days }} <span class="fs-6 fw-normal text-muted">consecutive days</span></div>
+                            <small class="text-muted">Tier: {{ streak.badge }}</small>
+                        </div>
+                        <div class="col-auto">
+                            <div class="bg-danger-subtle text-danger p-3 rounded-circle">
+                                <i class="bi bi-fire fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-4">
+        <!-- 7-Day Planned vs Actual Bar Chart (8 Cols) -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                    <h6 class="m-0 fw-bold text-dark">
+                        <i class="bi bi-bar-chart-fill text-primary me-2"></i>Past 7 Days: Planned vs Actual Study Hours
+                    </h6>
+                    <span class="badge bg-light text-muted border small">7-Day Rolling Trend</span>
+                </div>
+                <div class="card-body p-4">
+                    <div style="height: 320px;">
+                        <canvas id="plannedVsActualChart"></canvas>
+                    </div>
+                </div>
+                <div class="card-footer bg-light border-top py-2.5 small text-muted">
+                    <i class="bi bi-info-circle me-1"></i>Comparing daily target capacity commitment against verified logged study sessions.
+                </div>
+            </div>
+        </div>
+
+        <!-- Subject Time Distribution Donut Chart (4 Cols) -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                    <h6 class="m-0 fw-bold text-dark">
+                        <i class="bi bi-pie-chart-fill text-primary me-2"></i>Subject Allocation
+                    </h6>
+                    <span class="badge bg-light text-muted border small">By Hours</span>
+                </div>
+                <div class="card-body p-4 d-flex flex-column justify-content-center">
+                    <div style="height: 260px;">
+                        <canvas id="subjectDistributionChart"></canvas>
+                    </div>
+                </div>
+                <div class="card-footer bg-light border-top py-2.5 small text-muted">
+                    <i class="bi bi-pie-chart me-1"></i>Distribution of study investment across enrolled curriculum.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Second Row: Focus Rating Quality & Course Table -->
+    <div class="row g-4 mb-4">
+        <!-- Focus Quality Breakdown (6 Cols) -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="m-0 fw-bold text-dark">
+                        <i class="bi bi-bullseye text-primary me-2"></i>Cognitive Focus Rating Breakdown
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <div style="height: 240px;">
+                        <canvas id="focusQualityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Course Hours Summary Table (6 Cols) -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="m-0 fw-bold text-dark">
+                        <i class="bi bi-journal-text text-primary me-2"></i>Curriculum Time Investment Summary
+                    </h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small text-muted text-uppercase">
+                                <tr>
+                                    <th class="ps-4">Course</th>
+                                    <th>Code</th>
+                                    <th>Logged Hours</th>
+                                    <th class="pe-4 text-end">Allocation %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% set total_subj_h = summary.total_logged_hours if summary.total_logged_hours > 0 else 1 %}
+                                {% for sh in subject_hours %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="rounded-circle" style="width: 10px; height: 10px; background-color: {{ sh.color_accent or '#4e73df' }};"></div>
+                                            <span class="fw-bold text-dark small">{{ sh.name }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border small">{{ sh.code }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="fw-bold text-dark">{{ sh.logged_hours }}</span> <span class="small text-muted">hrs</span>
+                                    </td>
+                                    <td class="pe-4 text-end">
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                            {{ ((sh.logged_hours / total_subj_h) * 100)|round(1) }}%
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Offline Local Chart.js -->
+<script src="{{ url_for('static', filename='themes/app/js/chart.min.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. Planned vs Actual Bar Chart
+    const barCtx = document.getElementById("plannedVsActualChart");
+    if (barCtx) {
+        new Chart(barCtx.getContext("2d"), {
+            type: "bar",
+            data: {
+                labels: {{ day_labels|tojson }},
+                datasets: [
+                    {
+                        label: "Planned Target (hrs)",
+                        backgroundColor: "rgba(108, 117, 125, 0.3)",
+                        borderColor: "rgba(108, 117, 125, 0.8)",
+                        borderWidth: 1,
+                        data: {{ planned_hours_list|tojson }}
+                    },
+                    {
+                        label: "Actual Studied (hrs)",
+                        backgroundColor: "rgba(13, 110, 253, 0.85)",
+                        borderColor: "rgba(13, 110, 253, 1)",
+                        borderWidth: 1,
+                        data: {{ actual_hours_list|tojson }}
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    xAxes: [{ gridLines: { display: false } }],
+                    yAxes: [{
+                        ticks: { beginAtZero: true, stepSize: 1 },
+                        gridLines: { color: "rgba(0, 0, 0, 0.05)" }
+                    }]
+                },
+                legend: { position: "top" }
+            }
+        });
+    }
+
+    // 2. Subject Distribution Donut Chart
+    const pieCtx = document.getElementById("subjectDistributionChart");
+    if (pieCtx) {
+        new Chart(pieCtx.getContext("2d"), {
+            type: "doughnut",
+            data: {
+                labels: {{ subj_labels|tojson }},
+                datasets: [{
+                    data: {{ subj_data|tojson }},
+                    backgroundColor: {{ subj_colors|tojson }},
+                    borderWidth: 2,
+                    borderColor: "#ffffff"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                legend: { position: "bottom", labels: { boxWidth: 12 } },
+                cutoutPercentage: 65
+            }
+        });
+    }
+
+    // 3. Focus Quality Chart
+    const focusCtx = document.getElementById("focusQualityChart");
+    if (focusCtx) {
+        new Chart(focusCtx.getContext("2d"), {
+            type: "horizontalBar",
+            data: {
+                labels: {{ focus_labels|tojson }},
+                datasets: [{
+                    label: "Logged Sessions",
+                    data: {{ focus_data|tojson }},
+                    backgroundColor: [
+                        "rgba(220, 53, 69, 0.8)",
+                        "rgba(253, 126, 20, 0.8)",
+                        "rgba(255, 193, 7, 0.8)",
+                        "rgba(13, 110, 253, 0.8)",
+                        "rgba(25, 135, 84, 0.8)"
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    xAxes: [{ ticks: { beginAtZero: true, stepSize: 1 } }],
+                    yAxes: [{ gridLines: { display: false } }]
+                },
+                legend: { display: false }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+

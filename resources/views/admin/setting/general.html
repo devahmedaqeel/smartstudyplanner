@@ -1,0 +1,157 @@
+{% extends "layouts/admin/master.html" %}
+
+{% block title %}General Settings — Smart Study Planner Admin{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+    <div>
+        <h1 class="h3 mb-0 text-gray-800 fw-bold">General Settings</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none">Admin</a></li>
+                <li class="breadcrumb-item">Settings</li>
+                <li class="breadcrumb-item active" aria-current="page">General</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="mt-3 mt-md-0 d-flex align-items-center gap-2">
+        <span class="badge bg-{{ 'success' if current_settings.status == 1 else 'warning text-dark' }} px-3 py-2 rounded-pill">
+            <i class="bi bi-{{ 'check-circle' if current_settings.status == 1 else 'tools' }} me-1"></i>
+            {{ 'System Active' if current_settings.status == 1 else 'Maintenance Mode' }}
+        </span>
+    </div>
+</div>
+
+<!-- Settings Form Row (Using col-md-12 as required) -->
+<div class="row">
+    <div class="col-md-12">
+        <form method="POST" action="{{ url_for('admin.settings_index') }}">
+            <div class="card shadow-sm border-0 rounded-3 mb-4">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="bi bi-sliders text-primary"></i>
+                        <span>Platform & Application Configuration</span>
+                    </div>
+                    <small class="text-muted">Configuration ID: #{{ current_settings.id or 1 }}</small>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <!-- Platform Title -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-dark">
+                                Platform Title <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-mortarboard"></i></span>
+                                <input type="text" name="title" class="form-control" required
+                                       placeholder="e.g. Smart Study Planner"
+                                       value="{{ current_settings.title or '' }}">
+                            </div>
+                            <div class="form-text small">Global application name displayed across navbar, headers, and reports.</div>
+                        </div>
+
+                        <!-- Support / Contact Email -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-dark">
+                                Support / Contact Email <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-envelope"></i></span>
+                                <input type="email" name="email" class="form-control" required
+                                       placeholder="e.g. support@smartstudy.com"
+                                       value="{{ current_settings.email or '' }}">
+                            </div>
+                            <div class="form-text small">Primary contact address visible to students and system notices.</div>
+                        </div>
+
+                        <!-- Platform Description / Tagline -->
+                        <div class="col-12">
+                            <label class="form-label fw-semibold text-dark">Platform Description / Tagline</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-card-text"></i></span>
+                                <textarea name="description" class="form-control" rows="2"
+                                          placeholder="Brief platform overview or academic mission statement...">{{ current_settings.description or '' }}</textarea>
+                            </div>
+                            <div class="form-text small">Meta description used across landing pages and academic reports.</div>
+                        </div>
+
+                        <!-- Department / Campus Address -->
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold text-dark">Campus / Department Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-geo-alt"></i></span>
+                                <input type="text" name="address" class="form-control"
+                                       placeholder="e.g. Department of Software Engineering, Academic Complex"
+                                       value="{{ current_settings.address or '' }}">
+                            </div>
+                            <div class="form-text small">Physical location or institutional department affiliation.</div>
+                        </div>
+
+                        <!-- System Operational Status -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-dark">System Operational Status</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-power"></i></span>
+                                <select name="status" class="form-select">
+                                    <option value="1" {% if current_settings.status == 1 %}selected{% endif %}>Active / Online</option>
+                                    <option value="0" {% if current_settings.status == 0 %}selected{% endif %}>Maintenance Mode</option>
+                                </select>
+                            </div>
+                            <div class="form-text small">Controls general availability across student services.</div>
+                        </div>
+
+                        <!-- Divider -->
+                        <div class="col-12 my-2">
+                            <hr class="text-muted">
+                        </div>
+
+                        <!-- OpenAI Configuration Section -->
+                        <div class="col-12">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label class="form-label fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                                    <i class="bi bi-robot text-primary"></i>
+                                    <span>OpenAI API Configuration (Optional)</span>
+                                </label>
+                                {% if ai_available %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1">
+                                        <i class="bi bi-check-circle-fill me-1"></i>Connected
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2.5 py-1">
+                                        <i class="bi bi-cpu me-1"></i>Offline Mode
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-key-fill"></i></span>
+                                <input type="password" name="openai_api_key" class="form-control font-monospace"
+                                       placeholder="sk-proj-..."
+                                       value="{{ current_api_key or '' }}" autocomplete="off">
+                            </div>
+                            <div class="form-text small">
+                                Optional API key for live AI recommendations. Leave blank to run in offline heuristic mode.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Footer with Timestamps & Save Button -->
+                <div class="card-footer bg-light border-top py-3 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+                    <div class="small text-muted">
+                        <span>Last Updated: <strong>{{ current_settings.updated_at[:19] if current_settings.updated_at else 'Initial Setup' }}</strong></span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary px-3">
+                            <i class="bi bi-x-circle me-1"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <i class="bi bi-check-lg me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

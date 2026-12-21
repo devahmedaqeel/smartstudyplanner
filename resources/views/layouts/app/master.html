@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="Smart Study Planner Student Portal" />
+    <title>{% block title %}Student Dashboard — Smart Study Planner{% endblock %}</title>
+
+    <!-- Offline Fonts -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/app/css/fonts.css') }}" />
+
+    <!-- Offline SB Admin Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/app/css/styles.css') }}" />
+
+    <!-- Offline Bootstrap Icons -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/app/css/bootstrap-icons.min.css') }}" />
+
+    <style>
+        .sb-topnav .navbar-brand {
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-link.active {
+            color: #fff !important;
+            background-color: rgba(255, 255, 255, 0.08);
+            border-left: 3px solid #0d6efd;
+        }
+
+        .stat-card {
+            border-radius: 0.5rem;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
+        }
+    </style>
+    {% block head_extra %}{% endblock %}
+</head>
+
+<body class="sb-nav-fixed">
+    <!-- Top SB Admin Navigation Bar -->
+    <nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark">
+        <!-- Brand Link -->
+        <a class="navbar-brand ps-3 d-flex align-items-center gap-2" href="{{ url_for('app.dashboard') }}">
+            <i class="bi bi-mortarboard-fill text-primary"></i>
+            <span>SSP <small class="text-primary-emphasis fw-normal fs-6">Student</small></span>
+        </a>
+
+        <!-- Sidebar Toggle -->
+        <button class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0 text-light" id="sidebarToggle" href="#!">
+            <i class="bi bi-list fs-5"></i>
+        </button>
+
+        <!-- Navbar Search / Spacer & Focus Timer -->
+        <div class="d-none d-md-inline-block ms-auto me-0 me-md-3 my-2 my-md-0">
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-danger px-3 py-1.5 text-light border-danger-subtle rounded-pill shadow-2xs fw-semibold" data-bs-toggle="modal" data-bs-target="#pomodoroModal">
+                    <i class="bi bi-stopwatch text-danger me-1"></i>Focus Timer
+                </button>
+                <span class="badge bg-primary bg-opacity-25 text-primary border border-primary-subtle px-3 py-2 rounded-pill">
+                    <i class="bi bi-clock-history me-1"></i> Daily Target: {{ (g.current_student.preferred_daily_hours if g.current_student else 3.0) }}h
+                </span>
+            </div>
+        </div>
+
+        <!-- Navbar User Menu & Notifications -->
+        <ul class="navbar-nav ms-auto ms-md-0 me-3 me-lg-4 d-flex align-items-center">
+            <!-- Notifications Bell Dropdown -->
+            <li class="nav-item dropdown me-2">
+                <a class="nav-link position-relative text-light py-2 px-2" id="notificationDropdown" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications & Alerts">
+                    <i class="bi bi-bell fs-5"></i>
+                    {% if unread_notifications_count and unread_notifications_count > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-dark" style="font-size: 0.65rem; margin-top: 6px; margin-left: -6px;">
+                            {{ unread_notifications_count }}
+                            <span class="visually-hidden">unread alerts</span>
+                        </span>
+                    {% endif %}
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-0" aria-labelledby="notificationDropdown" style="width: 330px; max-width: 90vw;">
+                    <li class="dropdown-header bg-light py-2.5 px-3 border-bottom d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-1.5">
+                            <span class="fw-bold text-dark small">Notifications &amp; Alerts</span>
+                            {% if unread_notifications_count and unread_notifications_count > 0 %}
+                                <span class="badge bg-danger text-xxs">{{ unread_notifications_count }} unread</span>
+                            {% endif %}
+                        </div>
+                        {% if unread_notifications_count and unread_notifications_count > 0 %}
+                            <form action="{{ url_for('app.notifications_mark_all_read') }}" method="POST" class="m-0 p-0 d-inline">
+                                <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none text-xxs text-primary fw-semibold">
+                                    Mark all read
+                                </button>
+                            </form>
+                        {% endif %}
+                    </li>
+                    <li style="max-height: 320px; overflow-y: auto;">
+                        {% if recent_notifications %}
+                            <div class="list-group list-group-flush">
+                                {% for notif in recent_notifications %}
+                                    <div class="list-group-item list-group-item-action p-2.5 border-bottom {% if not notif.is_read %}bg-light bg-opacity-75{% endif %}">
+                                        <div class="d-flex align-items-start gap-2">
+                                            <div class="mt-1">
+                                                <span class="badge {{ notif.meta.badge }} p-1 rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 22px; height: 22px;">
+                                                    <i class="bi {{ notif.meta.icon }} text-xs"></i>
+                                                </span>
+                                            </div>
+                                            <div class="flex-grow-1 text-truncate">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <strong class="text-dark small text-truncate d-block" style="max-width: 180px;">{{ notif.title }}</strong>
+                                                    {% if not notif.is_read %}
+                                                        <span class="badge bg-primary-subtle text-primary" style="font-size: 0.6rem;">NEW</span>
+                                                    {% endif %}
+                                                </div>
+                                                <p class="text-muted text-xs mb-1 text-truncate" style="max-width: 230px;">{{ notif.message }}</p>
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <span class="text-muted text-xxs">{{ notif.created_at[:16] if notif.created_at else '' }}</span>
+                                                    {% if notif.link %}
+                                                        <a href="{{ url_for('app.notifications_mark_read', notification_id=notif.id, follow=1) }}" class="text-primary text-xs fw-semibold text-decoration-none">
+                                                            View &rarr;
+                                                        </a>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center py-4 text-muted small">
+                                <i class="bi bi-bell-slash fs-4 d-block mb-1 opacity-50"></i>
+                                All caught up! No alerts.
+                            </div>
+                        {% endif %}
+                    </li>
+                    <li class="bg-light py-2 text-center border-top">
+                        <a href="{{ url_for('app.notifications_index') }}" class="small text-primary fw-semibold text-decoration-none">
+                            View All Notifications &rarr;
+                        </a>
+                    </li>
+                </ul>
+            </li>
+
+            <!-- Navbar User Menu Dropdown -->
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" id="navbarDropdown" href="#"
+                    role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="d-none d-lg-inline small text-light">{{ g.current_student.full_name if g.current_student
+                        else session.get('student_name', 'Student') }}</span>
+                    <i class="bi bi-person-circle fs-5"></i>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="navbarDropdown">
+                    <li class="dropdown-header">
+                        <div class="fw-bold">{{ g.current_student.full_name if g.current_student else session.get('student_name', 'Student') }}</div>
+                        <div class="small text-muted">{{ g.current_student.email if g.current_student else '' }}</div>
+                    </li>
+                    <li>
+                        <hr class="dropdown-divider" />
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('app.profile') }}">
+                            <i class="bi bi-person-gear text-secondary"></i> Study Habits & Profile
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('landing.home') }}"
+                            target="_blank">
+                            <i class="bi bi-box-arrow-up-right text-secondary"></i> View Homepage
+                        </a>
+                    </li>
+                    <li>
+                        <hr class="dropdown-divider" />
+                    </li>
+                    <li>
+                        <a class="dropdown-item text-danger d-flex align-items-center gap-2"
+                            href="{{ url_for('app.logout') }}">
+                            <i class="bi bi-box-arrow-right"></i> Sign Out
+                        </a>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Layout Sidenav Container -->
+    <div id="layoutSidenav">
+        <!-- Sidebar Navigation -->
+        <div id="layoutSidenav_nav">
+            <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
+                <div class="sb-sidenav-menu">
+                    <div class="nav">
+                        <!-- Core Heading -->
+                        <div class="sb-sidenav-menu-heading">Core</div>
+                        <a class="nav-link {% if request.endpoint == 'app.dashboard' %}active{% endif %}"
+                            href="{{ url_for('app.dashboard') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-speedometer2"></i></div>
+                            Dashboard
+                        </a>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.analytics') %}active{% endif %}"
+                            href="{{ url_for('app.analytics_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-graph-up text-primary"></i></div>
+                            Study Analytics
+                        </a>
+
+                        <!-- Academic Planning Heading -->
+                        <div class="sb-sidenav-menu-heading">Academic Planning</div>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.subjects') %}active{% endif %}"
+                            href="{{ url_for('app.subjects_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+                            Subjects & Courses
+                        </a>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.tasks') %}active{% endif %}"
+                            href="{{ url_for('app.tasks_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-card-checklist"></i></div>
+                            Tasks & Syllabus
+                        </a>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.exams') %}active{% endif %}"
+                            href="{{ url_for('app.exams_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-award-fill"></i></div>
+                            Exams & Assessments
+                        </a>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.sessions') %}active{% endif %}"
+                            href="{{ url_for('app.sessions_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-clock-history"></i></div>
+                            Study Sessions & Logs
+                        </a>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.timetable') %}active{% endif %}"
+                            href="{{ url_for('app.timetable_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-calendar3-week text-primary"></i></div>
+                            Weekly Timetable
+                        </a>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.flashcards') %}active{% endif %}"
+                            href="{{ url_for('app.flashcards_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-stack text-primary"></i></div>
+                            Active Recall Flashcards
+                        </a>
+
+                        <!-- AI Intelligence Heading -->
+                        <div class="sb-sidenav-menu-heading text-primary">AI Intelligence</div>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.radar') %}active{% endif %}"
+                            href="{{ url_for('app.radar_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-shield-shaded text-warning"></i></div>
+                            Risk & Readiness Radar
+                        </a>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.advisor') %}active{% endif %}"
+                            href="{{ url_for('app.advisor_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-robot text-info"></i></div>
+                            StudyBuddy AI Advisor
+                        </a>
+
+                        <!-- Configuration Heading -->
+                        <div class="sb-sidenav-menu-heading">Account & Capacity</div>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('app.notifications') %}active{% endif %}"
+                            href="{{ url_for('app.notifications_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-bell"></i></div>
+                            Alerts &amp; Notifications
+                            {% if unread_notifications_count and unread_notifications_count > 0 %}
+                                <span class="badge bg-danger rounded-pill ms-auto text-xxs">{{ unread_notifications_count }}</span>
+                            {% endif %}
+                        </a>
+                        <a class="nav-link {% if request.endpoint == 'app.profile' %}active{% endif %}"
+                            href="{{ url_for('app.profile') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-sliders"></i></div>
+                            Study Habits & Profile
+                        </a>
+                    </div>
+                </div>
+                <!-- Sidenav Footer -->
+                <div class="sb-sidenav-footer">
+                    <div class="small">Logged in as:</div>
+                    <div class="fw-bold text-light text-truncate">{{ g.current_student.full_name if g.current_student else
+                        session.get('student_name', 'Student') }}</div>
+                    <span class="badge bg-primary text-uppercase" style="font-size: 0.65rem;">Enrolled Student</span>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Sidenav Main Content -->
+        <div id="layoutSidenav_content">
+            <main>
+                <div class="container-fluid px-4 py-4">
+                    <!-- Flashed Notifications -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category in ['success', 'danger', 'warning', 'info'] else 'primary' }} alert-dismissible fade show shadow-sm"
+                        role="alert">
+                        <div class="d-flex align-items-center gap-2">
+                            {% if category == 'success' %}
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            {% elif category == 'danger' %}
+                            <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
+                            {% elif category == 'warning' %}
+                            <i class="bi bi-exclamation-circle-fill text-warning fs-5"></i>
+                            {% else %}
+                            <i class="bi bi-info-circle-fill text-primary fs-5"></i>
+                            {% endif %}
+                            <div>{{ message }}</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+
+                    <!-- Page Specific Content -->
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+
+            <!-- Sticky/Clean Footer -->
+            <footer class="py-3 bg-light mt-auto border-top">
+                <div class="container-fluid px-4">
+                    <div
+                        class="d-flex flex-column flex-md-row align-items-center justify-content-between small text-muted">
+                        <div>&copy; 2026 Smart Study Planner &bull; Final Year Project (FYP)</div>
+                        <div>
+                            <span>Software Engineering &bull; University of Kotli Azad Jammu and Kashmir</span>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         FOCUS / POMODORO TIMER MODAL (100% Offline with Web Audio API chime)
+         ========================================================================= -->
+    <div class="modal fade" id="pomodoroModal" tabindex="-1" aria-labelledby="pomodoroModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-dark text-white border-0 py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle p-2 bg-danger bg-opacity-25 text-danger fs-5 lh-1">
+                            <i class="bi bi-stopwatch-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0 text-white" id="pomodoroModalLabel">Focus Session Timer</h5>
+                            <small class="text-white-50">Pomodoro &bull; Cognitive Flow Block</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <!-- Presets Selector -->
+                    <div class="btn-group btn-group-sm mb-4 w-100 shadow-2xs" role="group">
+                        <button type="button" class="btn btn-outline-primary active pomodoro-preset" data-minutes="25">
+                            25m Focus
+                        </button>
+                        <button type="button" class="btn btn-outline-primary pomodoro-preset" data-minutes="45">
+                            45m University Block
+                        </button>
+                        <button type="button" class="btn btn-outline-primary pomodoro-preset" data-minutes="60">
+                            60m Deep Sprint
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary pomodoro-preset" data-minutes="5">
+                            5m Rest
+                        </button>
+                    </div>
+
+                    <!-- Digital Display -->
+                    <div class="py-3 px-4 rounded-4 bg-light border my-2">
+                        <span id="pomodoroStatus" class="badge bg-secondary-subtle text-secondary border px-3 py-1 rounded-pill small mb-2">
+                            Ready to Focus
+                        </span>
+                        <div id="pomodoroTimer" class="display-1 fw-extrabold text-primary font-monospace tracking-tight">
+                            25:00
+                        </div>
+                        <div class="small text-muted mt-1" id="pomodoroHint">
+                            Eliminate distractions and focus on your highest-priority topic.
+                        </div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="d-flex justify-content-center gap-2 mt-4">
+                        <button type="button" id="btnPomodoroStart" class="btn btn-primary btn-lg px-4 shadow-sm fw-bold">
+                            <i class="bi bi-play-fill me-1 fs-5"></i>Start Focus
+                        </button>
+                        <button type="button" id="btnPomodoroPause" class="btn btn-outline-secondary btn-lg px-3 d-none">
+                            <i class="bi bi-pause-fill me-1 fs-5"></i>Pause
+                        </button>
+                        <button type="button" id="btnPomodoroReset" class="btn btn-outline-danger btn-lg px-3">
+                            <i class="bi bi-arrow-counterclockwise fs-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Quick Reflection / Save to Agenda Form -->
+                    <div class="mt-4 pt-3 border-top text-start">
+                        <a class="small text-decoration-none fw-semibold text-primary d-flex justify-content-between align-items-center" data-bs-toggle="collapse" href="#quickLogCollapse" role="button" aria-expanded="false">
+                            <span><i class="bi bi-journal-check me-1"></i>Log this Focus Block to Agenda</span>
+                            <i class="bi bi-chevron-down"></i>
+                        </a>
+                        <div class="collapse mt-3" id="quickLogCollapse">
+                            <form method="POST" action="{{ url_for('app.sessions_quick_log') }}">
+                                <input type="hidden" name="duration_minutes" id="pomodoroDurationInput" value="25">
+                                <div class="mb-2">
+                                    <label class="form-label text-xs fw-bold text-muted mb-1">Session / Topic Title</label>
+                                    <input type="text" name="title" id="pomodoroTitleInput" class="form-control form-control-sm" placeholder="e.g. Trees & Graphs Problem Set" required>
+                                </div>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label text-xs fw-bold text-muted mb-1">Subject</label>
+                                        <select name="subject_id" class="form-select form-select-sm" required>
+                                            {% if enrolled_subjects %}
+                                                {% for s in enrolled_subjects %}
+                                                    <option value="{{ s.id }}">{{ s.code }} — {{ s.name }}</option>
+                                                {% endfor %}
+                                            {% else %}
+                                                <option value="1">Data Structures (CS301)</option>
+                                                <option value="2">Database Systems (CS304)</option>
+                                                <option value="3">Software Engineering (SE301)</option>
+                                            {% endif %}
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label text-xs fw-bold text-muted mb-1">Focus Rating</label>
+                                        <select name="focus_rating" class="form-select form-select-sm">
+                                            <option value="5">5/5 - Deep Focus</option>
+                                            <option value="4" selected>4/5 - Good Flow</option>
+                                            <option value="3">3/5 - Moderate</option>
+                                            <option value="2">2/5 - Distracted</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-success btn-sm w-100 shadow-sm fw-bold">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Save Completed Block
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pomodoro Timer Interactive Offline Script -->
+    <script>
+    (function() {
+        let timerDurationSeconds = 25 * 60;
+        let remainingSeconds = 25 * 60;
+        let intervalId = null;
+        let isRunning = false;
+        const originalTitle = document.title;
+
+        const display = document.getElementById("pomodoroTimer");
+        const statusBadge = document.getElementById("pomodoroStatus");
+        const hint = document.getElementById("pomodoroHint");
+        const btnStart = document.getElementById("btnPomodoroStart");
+        const btnPause = document.getElementById("btnPomodoroPause");
+        const btnReset = document.getElementById("btnPomodoroReset");
+        const durationInput = document.getElementById("pomodoroDurationInput");
+
+        function updateDisplay() {
+            const mins = Math.floor(remainingSeconds / 60);
+            const secs = remainingSeconds % 60;
+            const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            if (display) display.textContent = formatted;
+            if (isRunning) {
+                document.title = `(${formatted}) Focus Timer — Smart Study Planner`;
+            } else {
+                document.title = originalTitle;
+            }
+        }
+
+        function playChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3); // A5
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.2);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 1.2);
+            } catch (e) {
+                console.log("Audio not supported or permitted:", e);
+            }
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            btnStart.classList.add("d-none");
+            btnPause.classList.remove("d-none");
+            statusBadge.textContent = "Focusing in Progress";
+            statusBadge.className = "badge bg-primary px-3 py-1 rounded-pill small mb-2 text-white animate-pulse";
+            hint.textContent = "Deep work block active. Stay dedicated!";
+
+            intervalId = setInterval(function() {
+                if (remainingSeconds > 0) {
+                    remainingSeconds--;
+                    updateDisplay();
+                } else {
+                    clearInterval(intervalId);
+                    isRunning = false;
+                    btnStart.classList.remove("d-none");
+                    btnPause.classList.add("d-none");
+                    statusBadge.textContent = "Session Complete! 🎉";
+                    statusBadge.className = "badge bg-success px-3 py-1 rounded-pill small mb-2 text-white";
+                    hint.textContent = "Well done! Save this session to your agenda below.";
+                    playChime();
+                    document.title = "🎉 Complete! — Focus Timer";
+                    // Open reflection collapse
+                    const collapseEl = document.getElementById("quickLogCollapse");
+                    if (collapseEl && window.bootstrap) {
+                        const bsCollapse = new bootstrap.Collapse(collapseEl, { show: true });
+                    }
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (!isRunning) return;
+            clearInterval(intervalId);
+            isRunning = false;
+            btnStart.classList.remove("d-none");
+            btnPause.classList.add("d-none");
+            statusBadge.textContent = "Session Paused";
+            statusBadge.className = "badge bg-warning text-dark px-3 py-1 rounded-pill small mb-2";
+            hint.textContent = "Take a breath, resume when you're ready.";
+            document.title = originalTitle;
+        }
+
+        function resetTimer() {
+            clearInterval(intervalId);
+            isRunning = false;
+            remainingSeconds = timerDurationSeconds;
+            btnStart.classList.remove("d-none");
+            btnPause.classList.add("d-none");
+            statusBadge.textContent = "Ready to Focus";
+            statusBadge.className = "badge bg-secondary-subtle text-secondary border px-3 py-1 rounded-pill small mb-2";
+            hint.textContent = "Eliminate distractions and focus on your highest-priority topic.";
+            updateDisplay();
+            document.title = originalTitle;
+        }
+
+        // Preset button clicks
+        document.querySelectorAll(".pomodoro-preset").forEach(function(btn) {
+            btn.addEventListener("click", function() {
+                document.querySelectorAll(".pomodoro-preset").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                const mins = parseInt(btn.getAttribute("data-minutes")) || 25;
+                timerDurationSeconds = mins * 60;
+                if (durationInput) durationInput.value = mins;
+                resetTimer();
+            });
+        });
+
+        if (btnStart) btnStart.addEventListener("click", startTimer);
+        if (btnPause) btnPause.addEventListener("click", pauseTimer);
+        if (btnReset) btnReset.addEventListener("click", resetTimer);
+    })();
+    </script>
+
+    <!-- Offline Bootstrap 5 JS Bundle -->
+    <script src="{{ url_for('static', filename='themes/app/js/bootstrap.bundle.min.js') }}"></script>
+    <!-- Offline SB Admin JS -->
+    <script src="{{ url_for('static', filename='themes/app/js/scripts.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

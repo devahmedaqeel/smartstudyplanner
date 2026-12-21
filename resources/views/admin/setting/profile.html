@@ -1,0 +1,150 @@
+{% extends "layouts/admin/master.html" %}
+
+{% block title %}Admin Profile Settings — Smart Study Planner{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+    <div>
+        <h1 class="h3 mb-0 text-gray-800 fw-bold">Administrator Profile</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none">Admin</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('admin.profile') }}" class="text-decoration-none">Settings</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Profile</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="mt-3 mt-md-0">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Profile Card & Summary -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 rounded-3 text-center p-4">
+            <div class="card-body">
+                <div class="auth-brand-badge mx-auto mb-3 shadow-sm rounded-circle d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary" style="width: 80px; height: 80px; font-size: 2.2rem;">
+                    <i class="bi bi-person-badge"></i>
+                </div>
+                <h5 class="fw-bold mb-1">{{ admin.full_name }}</h5>
+                <p class="text-muted small mb-2">{{ admin.email }}</p>
+                <div class="d-flex justify-content-center gap-2 mb-3">
+                    <span class="badge bg-danger text-uppercase px-3 py-1">Administrator</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1">Active</span>
+                </div>
+
+                <hr class="my-3">
+
+                <div class="text-start small text-secondary">
+                    <div class="d-flex justify-content-between py-1">
+                        <span>Username:</span>
+                        <strong class="text-dark">{{ admin.username }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span>Joined:</span>
+                        <strong class="text-dark">{{ admin.created_at[:10] if admin.created_at else 'N/A' }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span>Role:</span>
+                        <strong class="text-dark">System Administrator</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Profile Update & Password Change Forms -->
+    <div class="col-lg-8">
+        <!-- 1. Account Details Form -->
+        <div class="card shadow-sm border-0 rounded-3 mb-4">
+            <div class="card-header bg-white border-bottom py-3">
+                <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-person-lines-fill text-primary"></i>
+                    <span>General Information</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('admin.profile') }}">
+                    <input type="hidden" name="action" value="update_profile">
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="full_name" class="form-label small fw-semibold text-secondary">Full Name</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-person"></i></span>
+                                <input type="text" class="form-control" id="full_name" name="full_name" value="{{ admin.full_name }}" required>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="username" class="form-label small fw-semibold text-secondary">Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-at"></i></span>
+                                <input type="text" class="form-control" id="username" name="username" value="{{ admin.username }}" required>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="email" class="form-label small fw-semibold text-secondary">Email Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-envelope"></i></span>
+                                <input type="email" class="form-control" id="email" name="email" value="{{ admin.email }}" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 text-end">
+                        <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2 shadow-sm">
+                            <i class="bi bi-check2"></i>
+                            <span>Save Profile Changes</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. Password Change Form -->
+        <div class="card shadow-sm border-0 rounded-3">
+            <div class="card-header bg-white border-bottom py-3">
+                <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-shield-lock text-danger"></i>
+                    <span>Change Password</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('admin.profile') }}">
+                    <input type="hidden" name="action" value="update_password">
+
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label for="current_password" class="form-label small fw-semibold text-secondary">Current Password</label>
+                            <input type="password" class="form-control" id="current_password" name="current_password" placeholder="Enter current password" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="new_password" class="form-label small fw-semibold text-secondary">New Password</label>
+                            <input type="password" class="form-control" id="new_password" name="new_password" placeholder="At least 6 characters" minlength="6" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="confirm_password" class="form-label small fw-semibold text-secondary">Confirm New Password</label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Re-type new password" minlength="6" required>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 text-end">
+                        <button type="submit" class="btn btn-danger d-inline-flex align-items-center gap-2 shadow-sm">
+                            <i class="bi bi-key"></i>
+                            <span>Update Password</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

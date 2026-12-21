@@ -1,0 +1,690 @@
+{% extends "layouts/landing/master.html" %}
+
+{% block title %}Smart Study Planner — AI Risk & Readiness Radar (FYP 2026){% endblock %}
+
+{% block content %}
+<!-- =========================================================================
+     1. HERO SECTION
+     ========================================================================= -->
+<section class="hero-wrapper py-5 text-center position-relative overflow-hidden" id="hero">
+    <div class="hero-glow"></div>
+    <div class="container py-lg-4 position-relative z-1">
+        <!-- Project Badges -->
+        <div
+            class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-white border border-light-subtle mb-4 shadow-2xs">
+            <span class="pulse-indicator"></span>
+            <span class="small fw-semibold text-secondary">Final Year Project &bull; Department of Software Engineering,
+                UoK AJK</span>
+        </div>
+
+        <!-- Headline -->
+        <h1 class="display-4 fw-extrabold tracking-tight mb-3 hero-headline">
+            Never Realize You're Unprepared For an Exam <br class="d-none d-lg-inline">
+            <span class="gradient-text">When It's Too Late to Recover.</span>
+        </h1>
+
+        <!-- Subtitle -->
+        <p class="lead text-secondary mx-auto mb-4 hero-subtext" style="max-width: 760px;">
+            The next-generation academic study planner powered by the <strong>AI Study Risk & Readiness Radar</strong>.
+            Proactively predicts exam failure risk, explains root causes with full transparency, and generates 1-click
+            recovery plans.
+        </p>
+
+        <!-- CTA Buttons -->
+        <div class="d-flex flex-wrap justify-content-center gap-3 mb-5">
+            <a href="{{ url_for('app.dashboard') }}"
+                class="btn btn-primary btn-lg px-4 py-2 rounded-pill fw-semibold shadow-sm d-flex align-items-center gap-2">
+                <i class="bi bi-speedometer2"></i> Launch Student App
+            </a>
+            <a href="#radar"
+                class="btn btn-outline-primary btn-lg px-4 py-2 rounded-pill fw-semibold shadow-sm d-flex align-items-center gap-2">
+                <i class="bi bi-radar"></i> Discover Risk Radar
+            </a>
+            <a href="#features" class="btn btn-outline-secondary btn-lg px-4 py-2 rounded-pill fw-semibold">
+                Explore All Modules
+            </a>
+        </div>
+
+        <!-- Metrics Strip (Unified Equal-Height Cards) -->
+        <div class="row g-3 g-md-4 justify-content-center align-items-stretch text-center mt-3" style="max-width: 960px; margin: 0 auto;">
+            <!-- Metric 1: Readiness Score -->
+            <div class="col-6 col-md-3 d-flex">
+                <div class="stat-card p-3 p-xl-4 rounded-4 bg-white border border-light-subtle shadow-2xs w-100 h-100 d-flex flex-column justify-content-between align-items-center">
+                    <div class="stat-icon-wrapper bg-primary-subtle text-primary mb-2">
+                        <i class="bi bi-speedometer2 fs-4"></i>
+                    </div>
+                    <div class="my-auto py-1">
+                        <div class="fs-3 fw-extrabold text-dark mb-1 tracking-tight">0–100%</div>
+                        <div class="small text-secondary fw-semibold">Readiness Score</div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top border-light-subtle w-100">
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 fw-medium" style="font-size: 0.72rem;">
+                            <i class="bi bi-graph-up me-1"></i> Continuous
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metric 2: Risk Classification -->
+            <div class="col-6 col-md-3 d-flex">
+                <div class="stat-card p-3 p-xl-4 rounded-4 bg-white border border-light-subtle shadow-2xs w-100 h-100 d-flex flex-column justify-content-between align-items-center">
+                    <div class="stat-icon-wrapper bg-success-subtle text-success mb-2">
+                        <i class="bi bi-shield-check fs-4"></i>
+                    </div>
+                    <div class="my-auto py-1">
+                        <div class="fs-3 fw-extrabold text-dark mb-1 tracking-tight">3 Tiers</div>
+                        <div class="small text-secondary fw-semibold">Risk Classification</div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top border-light-subtle w-100">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 fw-medium" style="font-size: 0.72rem;">
+                            <i class="bi bi-check2 me-1"></i> Low &bull; Med &bull; High
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metric 3: Root-Cause Insights -->
+            <div class="col-6 col-md-3 d-flex">
+                <div class="stat-card p-3 p-xl-4 rounded-4 bg-white border border-light-subtle shadow-2xs w-100 h-100 d-flex flex-column justify-content-between align-items-center">
+                    <div class="stat-icon-wrapper bg-info-subtle text-info mb-2">
+                        <i class="bi bi-diagram-3 fs-4"></i>
+                    </div>
+                    <div class="my-auto py-1">
+                        <div class="fs-3 fw-extrabold text-dark mb-1 tracking-tight">100%</div>
+                        <div class="small text-secondary fw-semibold">Root-Cause Insights</div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top border-light-subtle w-100">
+                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-2 py-1 fw-medium" style="font-size: 0.72rem;">
+                            <i class="bi bi-eye me-1"></i> Explainable
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metric 4: Deterministic Fallback -->
+            <div class="col-6 col-md-3 d-flex">
+                <div class="stat-card p-3 p-xl-4 rounded-4 bg-white border border-light-subtle shadow-2xs w-100 h-100 d-flex flex-column justify-content-between align-items-center">
+                    <div class="stat-icon-wrapper bg-warning-subtle text-warning mb-2">
+                        <i class="bi bi-cpu fs-4"></i>
+                    </div>
+                    <div class="my-auto py-1">
+                        <div class="fs-3 fw-extrabold text-dark mb-1 tracking-tight">Local</div>
+                        <div class="small text-secondary fw-semibold">Deterministic Fallback</div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top border-light-subtle w-100">
+                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1 fw-medium" style="font-size: 0.72rem;">
+                            <i class="bi bi-wifi-off me-1"></i> Offline-Safe
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================================
+     2. FLAGSHIP SHOWCASE: AI STUDY RISK & READINESS RADAR (INFORMATIONAL)
+     ========================================================================= -->
+<section class="py-5 position-relative bg-light-subtle border-top border-bottom border-light-subtle" id="radar">
+    <div class="container py-lg-4">
+        <div class="text-center mb-5">
+            <span
+                class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill fw-semibold mb-2">
+                <i class="bi bi-shield-check me-1"></i> Core FYP Innovation
+            </span>
+            <h2 class="h1 fw-bold text-dark">The AI Study Risk & Readiness Radar</h2>
+            <p class="text-secondary mx-auto" style="max-width: 700px;">
+                Traditional planners only track deadlines. The Risk & Readiness Radar continuously evaluates actual
+                preparedness, detects academic jeopardy early, and formulates actionable recovery plans.
+            </p>
+        </div>
+
+        <!-- 4 Pillars Grid (Equal Height) -->
+        <div class="row g-4 mb-5 align-items-stretch">
+            <div class="col-md-6 col-lg-3 d-flex">
+                <div class="p-4 rounded-4 bg-white border border-light-subtle w-100 h-100 shadow-2xs d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-3 text-primary">
+                            <i class="bi bi-calendar-event fs-3"></i>
+                            <h6 class="fw-bold mb-0 text-dark">1. Exam Lead Time</h6>
+                        </div>
+                        <p class="small text-secondary mb-0">
+                            Tracks calendar days remaining until formal assessments to measure pace urgency and prevent
+                            last-minute cramming.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3 d-flex">
+                <div class="p-4 rounded-4 bg-white border border-light-subtle w-100 h-100 shadow-2xs d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-3 text-success">
+                            <i class="bi bi-check-all fs-3"></i>
+                            <h6 class="fw-bold mb-0 text-dark">2. Syllabus Coverage</h6>
+                        </div>
+                        <p class="small text-secondary mb-0">
+                            Measures the ratio of completed curriculum units, factoring in the cognitive difficulty weight
+                            of remaining topics.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3 d-flex">
+                <div class="p-4 rounded-4 bg-white border border-light-subtle w-100 h-100 shadow-2xs d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-3 text-warning">
+                            <i class="bi bi-alarm fs-3"></i>
+                            <h6 class="fw-bold mb-0 text-dark">3. Session Adherence</h6>
+                        </div>
+                        <p class="small text-secondary mb-0">
+                            Monitors attendance consistency. Each missed study block is factored as a risk penalty that
+                            accumulates backlog debt.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3 d-flex">
+                <div class="p-4 rounded-4 bg-white border border-light-subtle w-100 h-100 shadow-2xs d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-3 text-info">
+                            <i class="bi bi-graph-up-arrow fs-3"></i>
+                            <h6 class="fw-bold mb-0 text-dark">4. Mock Retention</h6>
+                        </div>
+                        <p class="small text-secondary mb-0">
+                            Evaluates quiz and practice test scores to verify true comprehension and subject mastery, not
+                            just passive reading time.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Concept Breakdown Showcase Card -->
+        <div class="card border border-light-subtle shadow-sm rounded-4 overflow-hidden bg-white">
+            <div
+                class="card-header bg-light py-3 px-4 border-bottom border-light-subtle d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary px-2 py-1 rounded-pill">
+                        <i class="bi bi-cpu me-1"></i> System Architecture
+                    </span>
+                    <span class="fw-semibold small text-dark">Diagnostic & Recovery Pipeline Overview</span>
+                </div>
+                <div class="small text-secondary">
+                    <i class="bi bi-check2-circle text-success me-1"></i> Transparent & Explainable
+                </div>
+            </div>
+
+            <div class="card-body p-4 p-lg-5">
+                <div class="row g-4 align-items-center">
+                    <!-- Left: Diagnostic Tiers -->
+                    <div class="col-lg-6 pe-lg-4 border-end-lg border-light-subtle">
+                        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
+                            <i class="bi bi-bar-chart-steps text-primary"></i> 3-Tier Risk Classification
+                        </h5>
+                        <p class="text-secondary small mb-4">
+                            The system computes a composite Readiness Score ($0–100\%$) and classifies preparation into
+                            three distinct risk tiers:
+                        </p>
+
+                        <!-- Low Risk Tier -->
+                        <div class="p-3 rounded-3 bg-success-subtle bg-opacity-40 border border-success-subtle mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-success px-2 py-1 rounded-pill"><i
+                                        class="bi bi-shield-check me-1"></i> LOW RISK</span>
+                                <span class="small fw-bold text-success">Score &ge; 75%</span>
+                            </div>
+                            <p class="small text-secondary mb-0 mt-2">
+                                High completion rate, good session consistency, and strong mock test retention. Focus
+                                remains on steady review and pace maintenance.
+                            </p>
+                        </div>
+
+                        <!-- Medium Risk Tier -->
+                        <div class="p-3 rounded-3 bg-warning-subtle bg-opacity-40 border border-warning-subtle mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-warning text-dark px-2 py-1 rounded-pill"><i
+                                        class="bi bi-shield-exclamation me-1"></i> MEDIUM RISK</span>
+                                <span class="small fw-bold text-dark">Score 50% – 74%</span>
+                            </div>
+                            <p class="small text-secondary mb-0 mt-2">
+                                Moderate backlog, 1–2 missed study sessions, or mediocre mock performance. Issues an
+                                early-warning alert to adjust daily study allocation.
+                            </p>
+                        </div>
+
+                        <!-- High Risk Tier -->
+                        <div class="p-3 rounded-3 bg-danger-subtle bg-opacity-40 border border-danger-subtle">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-danger px-2 py-1 rounded-pill"><i class="bi bi-shield-x me-1"></i>
+                                    HIGH RISK</span>
+                                <span class="small fw-bold text-danger">Score &lt; 50%</span>
+                            </div>
+                            <p class="small text-secondary mb-0 mt-2">
+                                Exam is within 7 days with &lt; 50% syllabus complete or severe mock test deficit.
+                                Immediately synthesizes a tailored <strong>Recovery Plan</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Right: Explainability & Recovery Plan Concept -->
+                    <div class="col-lg-6 ps-lg-4">
+                        <h5 class="fw-bold mb-3 d-flex align-items-center gap-2 text-dark">
+                            <i class="bi bi-lightbulb text-warning"></i> Causal Explainability & Recovery
+                        </h5>
+                        <p class="text-secondary small mb-4">
+                            Unlike opaque algorithms, the system never presents a score without plain-language
+                            explanations and concrete recovery actions:
+                        </p>
+
+                        <!-- Concept Card 1: Explainability -->
+                        <div class="p-3 rounded-3 bg-light border border-light-subtle mb-3">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i class="bi bi-chat-left-text text-primary"></i>
+                                <span class="small fw-bold text-primary text-uppercase tracking-wide">Root-Cause
+                                    Explainability</span>
+                            </div>
+                            <ul class="list-unstyled small text-secondary mb-0 d-flex flex-column gap-2">
+                                <li class="d-flex align-items-start gap-2">
+                                    <i class="bi bi-arrow-right-short text-primary fs-6"></i>
+                                    <span>Identifies <strong>missed session debt</strong> (e.g. 3.5 hours accumulated
+                                        backlog).</span>
+                                </li>
+                                <li class="d-flex align-items-start gap-2">
+                                    <i class="bi bi-arrow-right-short text-primary fs-6"></i>
+                                    <span>Highlights <strong>velocity deficits</strong> where remaining workload exceeds
+                                        daily study limits.</span>
+                                </li>
+                                <li class="d-flex align-items-start gap-2">
+                                    <i class="bi bi-arrow-right-short text-primary fs-6"></i>
+                                    <span>Pinpoints <strong>weak knowledge topics</strong> revealed through quiz
+                                        attempts.</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Concept Card 2: Recovery -->
+                        <div class="p-3 rounded-3 bg-light border border-light-subtle">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <i class="bi bi-arrow-repeat text-success"></i>
+                                <span class="small fw-bold text-success text-uppercase tracking-wide">Actionable
+                                    Recovery Planning</span>
+                            </div>
+                            <ul class="list-unstyled small text-secondary mb-0 d-flex flex-column gap-2">
+                                <li class="d-flex align-items-start gap-2">
+                                    <i class="bi bi-check2 text-success fs-6"></i>
+                                    <span><strong>Buffer Injection:</strong> Intelligently schedules catch-up sessions
+                                        into weekend or open slots.</span>
+                                </li>
+                                <li class="d-flex align-items-start gap-2">
+                                    <i class="bi bi-check2 text-success fs-6"></i>
+                                    <span><strong>High-Yield Triage:</strong> Prioritizes hard, high-impact topics
+                                        before minor chapters.</span>
+                                </li>
+                                <li class="d-flex align-items-start gap-2">
+                                    <i class="bi bi-check2 text-success fs-6"></i>
+                                    <span><strong>Recall Verification:</strong> Recommends short practice tests to
+                                        confirm score recovery.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================================
+     3. CORE SYSTEM MODULES (FR-01 to FR-16)
+     ========================================================================= -->
+<section class="py-5 bg-white" id="features">
+    <div class="container py-lg-4">
+        <div class="text-center mb-5">
+            <span
+                class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill fw-semibold mb-2">
+                Requirements Breakdown
+            </span>
+            <h2 class="h1 fw-bold text-dark">Complete Academic Planning Engine</h2>
+            <p class="text-secondary mx-auto" style="max-width: 650px;">
+                Designed to cover every phase of the semester lifecycle—from daily task scheduling to high-stakes exam
+                preparation.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Module 1 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border border-light-subtle bg-white rounded-4 p-4 feature-box">
+                    <div class="feature-icon-badge bg-primary-subtle text-primary mb-3">
+                        <i class="bi bi-sort-numeric-down fs-4"></i>
+                    </div>
+                    <span
+                        class="badge bg-light text-secondary border border-light-subtle w-auto align-self-start mb-2">FR-04
+                        Prioritization</span>
+                    <h5 class="fw-bold mb-2 text-dark">Smart Prioritization Matrix</h5>
+                    <p class="text-secondary small mb-0">
+                        Automatically ranks tasks as <strong>High, Medium, or Low priority</strong> using mathematical
+                        urgency, task difficulty rating, and approaching exam milestones.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Module 2 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border border-light-subtle bg-white rounded-4 p-4 feature-box">
+                    <div class="feature-icon-badge bg-success-subtle text-success mb-3">
+                        <i class="bi bi-calendar-check fs-4"></i>
+                    </div>
+                    <span
+                        class="badge bg-light text-secondary border border-light-subtle w-auto align-self-start mb-2">FR-05
+                        Calendar</span>
+                    <h5 class="fw-bold mb-2 text-dark">Adaptive Study Calendar</h5>
+                    <p class="text-secondary small mb-0">
+                        Generates personalized daily and weekly study blocks matched to each student's peak study hours
+                        and daily capacity limits (e.g. 3h/day).
+                    </p>
+                </div>
+            </div>
+
+            <!-- Module 3 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border border-light-subtle bg-white rounded-4 p-4 feature-box">
+                    <div class="feature-icon-badge bg-danger-subtle text-danger mb-3">
+                        <i class="bi bi-calendar-x fs-4"></i>
+                    </div>
+                    <span
+                        class="badge bg-light text-secondary border border-light-subtle w-auto align-self-start mb-2">FR-13
+                        Missed Sessions</span>
+                    <h5 class="fw-bold mb-2 text-dark">Missed Session Tracker</h5>
+                    <p class="text-secondary small mb-0">
+                        Automatically tags expired sessions as missed and immediately incorporates them into the risk
+                        calculation to prevent silent backlog accumulation.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Module 4 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border border-light-subtle bg-white rounded-4 p-4 feature-box">
+                    <div class="feature-icon-badge bg-warning-subtle text-warning mb-3">
+                        <i class="bi bi-radar fs-4"></i>
+                    </div>
+                    <span
+                        class="badge bg-light text-secondary border border-light-subtle w-auto align-self-start mb-2">FR-09
+                        & FR-10 Radar</span>
+                    <h5 class="fw-bold mb-2 text-dark">AI Risk & Readiness Radar</h5>
+                    <p class="text-secondary small mb-0">
+                        The flagship FYP contribution. Evaluates preparation status, provides a 0–100% readiness score,
+                        and categorizes subjects into Low, Medium, or High risk.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Module 5 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border border-light-subtle bg-white rounded-4 p-4 feature-box">
+                    <div class="feature-icon-badge bg-info-subtle text-info mb-3">
+                        <i class="bi bi-arrow-repeat fs-4"></i>
+                    </div>
+                    <span
+                        class="badge bg-light text-secondary border border-light-subtle w-auto align-self-start mb-2">FR-12
+                        Recovery</span>
+                    <h5 class="fw-bold mb-2 text-dark">Dynamic Recovery Plans</h5>
+                    <p class="text-secondary small mb-0">
+                        Synthesizes revised, step-by-step recovery schedules to de-escalate flagged subjects before
+                        exams arrive, with 1-click calendar injection.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Module 6 -->
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 border border-light-subtle bg-white rounded-4 p-4 feature-box">
+                    <div class="feature-icon-badge bg-purple-subtle text-purple mb-3">
+                        <i class="bi bi-card-checklist fs-4"></i>
+                    </div>
+                    <span
+                        class="badge bg-light text-secondary border border-light-subtle w-auto align-self-start mb-2">FR-14
+                        Mock Tests</span>
+                    <h5 class="fw-bold mb-2 text-dark">Performance & Mock Scores</h5>
+                    <p class="text-secondary small mb-0">
+                        Tracks quiz and mock test results to evaluate true comprehension rather than passive reading
+                        time, calibrating readiness estimates.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================================
+     4. RISK-TO-RECOVERY WORKFLOW (SECTION 4.4 OF SRS)
+     ========================================================================= -->
+<section class="py-5 bg-light-subtle border-top border-bottom border-light-subtle" id="workflow">
+    <div class="container py-lg-4">
+        <div class="text-center mb-5">
+            <span
+                class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill fw-semibold mb-2">
+                Operational Lifecycle
+            </span>
+            <h2 class="h1 fw-bold text-dark">The Risk-to-Recovery Pipeline</h2>
+            <p class="text-secondary mx-auto" style="max-width: 650px;">
+                How observable student behavior translates into proactive diagnostics and actionable calendar recovery.
+            </p>
+        </div>
+
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-6 col-lg-3">
+                <div class="p-4 rounded-4 bg-white border border-light-subtle h-100 text-center shadow-2xs">
+                    <div class="step-num text-primary fw-bold mb-2">01</div>
+                    <h5 class="fw-bold mb-2 text-dark">Track & Log</h5>
+                    <p class="small text-secondary mb-0">Tasks logged with deadlines, difficulty, and daily study
+                        capacity.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="p-4 rounded-4 bg-white border border-light-subtle h-100 text-center shadow-2xs">
+                    <div class="step-num text-warning fw-bold mb-2">02</div>
+                    <h5 class="fw-bold mb-2 text-dark">Radar Analysis</h5>
+                    <p class="small text-secondary mb-0">Detects pace deficits, missed sessions, and approaching exam
+                        deadlines.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="p-4 rounded-4 bg-white border border-light-subtle h-100 text-center shadow-2xs">
+                    <div class="step-num text-danger fw-bold mb-2">03</div>
+                    <h5 class="fw-bold mb-2 text-dark">Explainable Diagnosis</h5>
+                    <p class="small text-secondary mb-0">Classifies risk (Low/Med/High) and cites concrete causal risk
+                        factors.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="p-4 rounded-4 bg-white border border-light-subtle h-100 text-center shadow-2xs">
+                    <div class="step-num text-success fw-bold mb-2">04</div>
+                    <h5 class="fw-bold mb-2 text-dark">Recovery & Sync</h5>
+                    <p class="small text-secondary mb-0">Student reviews and applies 1-click rescheduled study sessions.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================================
+     5. THREE-TIER ARCHITECTURE & VIVA HIGHLIGHTS
+     ========================================================================= -->
+<section class="py-5 bg-white" id="architecture">
+    <div class="container py-lg-4">
+        <div class="text-center mb-5">
+            <span
+                class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-1 rounded-pill fw-semibold mb-2">
+                System Design
+            </span>
+            <h2 class="h1 fw-bold text-dark">Three-Tier Architecture & Dual-Engine AI</h2>
+            <p class="text-secondary mx-auto" style="max-width: 650px;">
+                Engineered for university defense readiness: straightforward, modular, and resilient against API
+                failures.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Tier 1 -->
+            <div class="col-lg-4">
+                <div class="card h-100 border border-light-subtle bg-white rounded-4 p-4 shadow-2xs">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-window-sidebar fs-3 text-primary"></i>
+                        <h5 class="fw-bold mb-0 text-dark">Presentation Layer</h5>
+                    </div>
+                    <ul class="list-unstyled small text-secondary d-flex flex-column gap-2 mb-0">
+                        <li><strong>Framework:</strong> Bootstrap 5.3 + Jinja2 Templates</li>
+                        <li><strong>Interactivity:</strong> Clean Vanilla JavaScript</li>
+                        <li><strong>Design:</strong> Responsive, Elegant Light Theme, Accessible UI</li>
+                        <li><strong>Offline Assets:</strong> 100% Local CSS, JS, and Fonts</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Tier 2 -->
+            <div class="col-lg-4">
+                <div class="card h-100 border border-light-subtle bg-white rounded-4 p-4 shadow-2xs">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-gear-wide-connected fs-3 text-success"></i>
+                        <h5 class="fw-bold mb-0 text-dark">Logic Layer</h5>
+                    </div>
+                    <ul class="list-unstyled small text-secondary d-flex flex-column gap-2 mb-0">
+                        <li><strong>Backend:</strong> Python Flask with Modular Blueprints</li>
+                        <li><strong>Scheduling:</strong> Weighted Urgency & Difficulty Matrix</li>
+                        <li><strong>Dual AI Engine:</strong> OpenAI API + Deterministic Fallback</li>
+                        <li><strong>Safety:</strong> No medical scope, strict academic focus</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Tier 3 -->
+            <div class="col-lg-4">
+                <div class="card h-100 border border-light-subtle bg-white rounded-4 p-4 shadow-2xs">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-database fs-3 text-warning"></i>
+                        <h5 class="fw-bold mb-0 text-dark">Data Layer</h5>
+                    </div>
+                    <ul class="list-unstyled small text-secondary d-flex flex-column gap-2 mb-0">
+                        <li><strong>Database:</strong> SQLite / PostgreSQL with SQLAlchemy</li>
+                        <li><strong>Entities:</strong> Users, Subjects, Tasks, Exams, Sessions</li>
+                        <li><strong>Isolation:</strong> Strict user-scoped query isolation</li>
+                        <li><strong>Integrity:</strong> Audit timestamps and session status logs</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================================
+     6. PROJECT AUTHORS & SUPERVISION (TREE HIERARCHY)
+     ========================================================================= -->
+<section class="py-5 bg-light-subtle border-top border-light-subtle" id="team">
+    <div class="container py-lg-4 text-center">
+        <span
+            class="badge bg-secondary-subtle text-secondary border border-secondary px-3 py-1 rounded-pill fw-semibold mb-2">
+            Academic Governance
+        </span>
+        <h2 class="h1 fw-bold mb-2 text-dark">Project Authors & Supervision</h2>
+        <p class="text-secondary mx-auto mb-5" style="max-width: 600px;">
+            Department of Software Engineering &bull; University of Kotli Azad Jammu and Kashmir
+        </p>
+
+        <!-- Tree Structure Container -->
+        <div class="tree-container">
+            <!-- Root Level: Instructor / Project Supervisor -->
+            <div class="tree-supervisor-card">
+                <div class="d-flex flex-column flex-sm-row align-items-center gap-3 text-sm-start text-center">
+                    <div class="avatar-badge-lg bg-warning-subtle text-warning flex-shrink-0">
+                        <i class="bi bi-mortarboard-fill fs-2"></i>
+                    </div>
+                    <div>
+                        <span class="badge bg-warning text-dark rounded-pill px-2 py-1 small fw-bold mb-1">
+                            <i class="bi bi-star-fill me-1"></i> Project Supervisor
+                        </span>
+                        <h4 class="fw-bold mb-0 text-dark">Mr. Saim Qureshi</h4>
+                        <p class="text-secondary small mb-1">Lecturer &bull; Department of Software Engineering</p>
+                        <span class="text-muted small">University of Kotli Azad Jammu and Kashmir</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stem Connector Down -->
+            <div class="tree-stem-line"></div>
+
+            <!-- Horizontal Branch Line (splits left & right) -->
+            <div class="tree-branch-bar d-none d-md-block">
+                <div class="tree-branch-line"></div>
+            </div>
+
+            <!-- Children Level: Student Developers -->
+            <div class="row g-4 justify-content-center">
+                <!-- Developer 1 -->
+                <div class="col-md-5 col-lg-5">
+                    <div class="tree-student-card text-center shadow-2xs">
+                        <div class="avatar-badge bg-primary-subtle text-primary mx-auto mb-3">
+                            <i class="bi bi-person-fill fs-3"></i>
+                        </div>
+                        <span
+                            class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 small fw-semibold mb-2">
+                            Lead Developer
+                        </span>
+                        <h5 class="fw-bold mb-1 text-dark">Shahzaib Jameel</h5>
+                        <p class="text-secondary small mb-2">Roll No. 06</p>
+                        <p class="text-muted small mb-0">BS Software Engineering (Session 2022–2026)</p>
+                    </div>
+                </div>
+
+                <!-- Developer 2 -->
+                <div class="col-md-5 col-lg-5">
+                    <div class="tree-student-card text-center shadow-2xs">
+                        <div class="avatar-badge bg-success-subtle text-success mx-auto mb-3">
+                            <i class="bi bi-person-fill fs-3"></i>
+                        </div>
+                        <span
+                            class="badge bg-success-subtle text-success rounded-pill px-2 py-1 small fw-semibold mb-2">
+                            Co-Developer
+                        </span>
+                        <h5 class="fw-bold mb-1 text-dark">Ahsan Faryad</h5>
+                        <p class="text-secondary small mb-2">Roll No. 10</p>
+                        <p class="text-muted small mb-0">BS Software Engineering (Session 2022–2026)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================================
+     7. GET STARTED / APP CTA
+     ========================================================================= -->
+<section class="py-5 bg-white border-top border-light-subtle">
+    <div class="container py-4 text-center">
+        <div class="p-5 rounded-4 text-white position-relative overflow-hidden shadow-sm" style="background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #3b82f6 100%);">
+            <div class="position-relative z-1" style="max-width: 650px; margin: 0 auto;">
+                <span class="badge bg-white text-primary rounded-pill px-3 py-1 small fw-bold mb-3">
+                    <i class="bi bi-rocket-takeoff-fill me-1"></i> Start Studying Smarter
+                </span>
+                <h2 class="display-6 fw-bold mb-3">Ready to Take Control of Your Exams?</h2>
+                <p class="lead text-white-50 mb-4 fs-6">
+                    Join Smart Study Planner now. Track subjects, diagnose exam preparedness with the AI Risk Radar, and build realistic recovery schedules.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-3">
+                    <a href="{{ url_for('app.dashboard') }}" class="btn btn-light btn-lg px-4 py-2 rounded-pill fw-bold text-primary shadow-sm d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-speedometer2"></i> Open Student App
+                    </a>
+                    <a href="{{ url_for('app.register') }}" class="btn btn-outline-light btn-lg px-4 py-2 rounded-pill fw-semibold">
+                        <i class="bi bi-person-plus me-1"></i> Create Free Account
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

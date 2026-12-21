@@ -1,0 +1,217 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Schedule Study Block — Smart Study Planner{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Breadcrumb & Header -->
+    <div class="my-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('app.sessions_index') }}">Study Sessions</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Schedule Block</li>
+            </ol>
+        </nav>
+        <h1 class="h3 mb-1 text-gray-800 fw-bold">
+            <i class="bi bi-calendar-plus text-primary me-2"></i>Schedule Study Block
+        </h1>
+        <p class="text-muted mb-0 small">
+            Time-block your study sessions in advance to build reliable velocity and prevent exam preparedness risk.
+        </p>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <!-- Main Form Column -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="m-0 fw-bold text-dark">
+                        <i class="bi bi-clock-history text-primary me-2"></i>Study Block Details
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('app.sessions_create') }}">
+                        <!-- Subject Selection -->
+                        <div class="mb-3">
+                            <label for="subject_id" class="form-label fw-bold small text-dark">
+                                Academic Course / Subject <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="subject_id" name="subject_id" required onchange="filterTasksBySubject(this.value)">
+                                <option value="" disabled {% if not pre_subject_id %}selected{% endif %}>Select Course...</option>
+                                {% for sub in subjects %}
+                                    <option value="{{ sub.id }}" {% if pre_subject_id == sub.id %}selected{% endif %} data-color="{{ sub.color_accent }}">
+                                        {{ sub.code }} — {{ sub.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Syllabus Topic (Optional) -->
+                        <div class="mb-3">
+                            <label for="task_id" class="form-label fw-bold small text-dark">
+                                Linked Syllabus Chapter / Topic <span class="text-muted fw-normal">(Optional)</span>
+                            </label>
+                            <select class="form-select" id="task_id" name="task_id">
+                                <option value="">-- General Course Study (No Specific Topic) --</option>
+                                {% for t in tasks %}
+                                    <option value="{{ t.id }}" data-subject="{{ t.subject_id }}" {% if pre_task_id == t.id %}selected{% endif %}>
+                                        [{{ t.difficulty }}] {{ t.title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text text-muted small">
+                                Linking a topic allows the system to credit completed study minutes directly towards chapter mastery.
+                            </div>
+                        </div>
+
+                        <!-- Session Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label fw-bold small text-dark">
+                                Session Title / Objective
+                            </label>
+                            <input type="text" class="form-control" id="title" name="title"
+                                   placeholder="e.g., Chapter 3 AVL Trees Problem Set or Midterm Review">
+                            <div class="form-text text-muted small">Leave blank to auto-name using the selected course.</div>
+                        </div>
+
+                        <!-- Date & Start Time -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="start_time" class="form-label fw-bold small text-dark">
+                                    Start Date & Time <span class="text-danger">*</span>
+                                </label>
+                                <input type="datetime-local" class="form-control" id="start_time" name="start_time"
+                                       value="{{ suggested_start }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="duration_minutes" class="form-label fw-bold small text-dark">
+                                    Planned Duration (Minutes) <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="duration_minutes" name="duration_minutes"
+                                       value="{{ default_duration }}" min="15" max="240" step="5" required>
+                            </div>
+                        </div>
+
+                        <!-- Quick Duration Preset Buttons -->
+                        <div class="mb-3">
+                            <label class="form-label small text-muted d-block mb-1">Quick Duration Presets:</label>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(25)">25m (Pomodoro)</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(45)">45m (Standard)</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(60)">60m (Deep Work)</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(90)">90m (Intensive)</button>
+                            </div>
+                        </div>
+
+                        <!-- Study Notes / Goals -->
+                        <div class="mb-4">
+                            <label for="notes" class="form-label fw-bold small text-dark">
+                                Study Goals & Preparation Notes <span class="text-muted fw-normal">(Optional)</span>
+                            </label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3"
+                                      placeholder="Specific exercises to solve, textbook pages, lecture slides, or key concepts to master..."></textarea>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                            <a href="{{ url_for('app.sessions_index') }}" class="btn btn-light text-muted">
+                                <i class="bi bi-arrow-left me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                                <i class="bi bi-calendar-check me-1"></i>Confirm & Schedule Block
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Information Column -->
+        <div class="col-lg-4">
+            <!-- Capacity & Habit Preferences -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="m-0 fw-bold text-dark">
+                        <i class="bi bi-person-gear text-primary me-2"></i>Your Study Profile
+                    </h6>
+                </div>
+                <div class="card-body p-3">
+                    <div class="list-group list-group-flush small">
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Peak Study Timeslot:</span>
+                            <span class="badge bg-primary-subtle text-primary">
+                                {{ student_profile.preferred_timeslot or 'Evening' }}
+                            </span>
+                        </div>
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Default Session Duration:</span>
+                            <span class="fw-bold text-dark">
+                                {{ student_profile.session_duration_minutes or 45 }} mins
+                            </span>
+                        </div>
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Daily Target Hours:</span>
+                            <span class="fw-bold text-dark">
+                                {{ student_profile.preferred_daily_hours or 3.0 }} hrs/day
+                            </span>
+                        </div>
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Max Daily Burnout Limit:</span>
+                            <span class="fw-bold text-danger">
+                                {{ student_profile.max_daily_capacity_hours or 6.0 }} hrs
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Radar Tip -->
+            <div class="card border-0 shadow-sm bg-light">
+                <div class="card-body p-3">
+                    <div class="d-flex align-items-start">
+                        <div class="text-primary fs-3 me-3">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold text-dark mb-1">Radar Proactive Protection</h6>
+                            <p class="text-muted small mb-0">
+                                When you schedule and complete study blocks regularly, the <strong>AI Risk Radar</strong> records positive Study Velocity.
+                                Unscheduled cramming is heavily penalized by the readiness algorithm.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setDuration(mins) {
+    document.getElementById('duration_minutes').value = mins;
+}
+
+function filterTasksBySubject(subjectId) {
+    const taskSelect = document.getElementById('task_id');
+    const options = taskSelect.options;
+    for (let i = 0; i < options.length; i++) {
+        const opt = options[i];
+        const optSubject = opt.getAttribute('data-subject');
+        if (!optSubject || optSubject === subjectId) {
+            opt.style.display = '';
+        } else {
+            opt.style.display = 'none';
+        }
+    }
+}
+
+// Initial filter trigger
+document.addEventListener('DOMContentLoaded', function() {
+    const subSelect = document.getElementById('subject_id');
+    if (subSelect && subSelect.value) {
+        filterTasksBySubject(subSelect.value);
+    }
+});
+</script>
+{% endblock %}

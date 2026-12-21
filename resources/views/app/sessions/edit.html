@@ -1,0 +1,151 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Edit Study Session — Smart Study Planner{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Breadcrumb & Header -->
+    <div class="my-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('app.sessions_index') }}">Study Sessions</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Edit Session</li>
+            </ol>
+        </nav>
+        <h1 class="h3 mb-1 text-gray-800 fw-bold">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Reschedule Study Block
+        </h1>
+        <p class="text-muted mb-0 small">
+            Update your scheduled study block timing or reassign it to a different syllabus chapter.
+        </p>
+    </div>
+
+    <div class="row g-4 mb-5 justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="m-0 fw-bold text-dark">
+                        <i class="bi bi-calendar-event text-primary me-2"></i>Modify Session Parameters
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('app.sessions_edit', session_id=session.id) }}">
+                        <!-- Subject Selection -->
+                        <div class="mb-3">
+                            <label for="subject_id" class="form-label fw-bold small text-dark">
+                                Academic Course / Subject <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="subject_id" name="subject_id" required onchange="filterTasksBySubject(this.value)">
+                                {% for sub in subjects %}
+                                    <option value="{{ sub.id }}" {% if session.subject_id == sub.id %}selected{% endif %}>
+                                        {{ sub.code }} — {{ sub.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Syllabus Topic -->
+                        <div class="mb-3">
+                            <label for="task_id" class="form-label fw-bold small text-dark">
+                                Linked Syllabus Chapter / Topic
+                            </label>
+                            <select class="form-select" id="task_id" name="task_id">
+                                <option value="">-- General Course Study --</option>
+                                {% for t in tasks %}
+                                    <option value="{{ t.id }}" data-subject="{{ t.subject_id }}" {% if session.task_id == t.id %}selected{% endif %}>
+                                        [{{ t.difficulty }}] {{ t.title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label fw-bold small text-dark">
+                                Session Title
+                            </label>
+                            <input type="text" class="form-control" id="title" name="title"
+                                   value="{{ session.title }}" required>
+                        </div>
+
+                        <!-- Start Date/Time & Duration -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="start_time" class="form-label fw-bold small text-dark">
+                                    Start Date & Time <span class="text-danger">*</span>
+                                </label>
+                                <input type="datetime-local" class="form-control" id="start_time" name="start_time"
+                                       value="{{ formatted_start }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="duration_minutes" class="form-label fw-bold small text-dark">
+                                    Planned Duration (Minutes) <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="duration_minutes" name="duration_minutes"
+                                       value="{{ session.duration_minutes }}" min="15" max="240" step="5" required>
+                            </div>
+                        </div>
+
+                        <!-- Quick Duration Presets -->
+                        <div class="mb-3">
+                            <label class="form-label small text-muted d-block mb-1">Quick Presets:</label>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(25)">25m</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(45)">45m</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(60)">60m</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(90)">90m</button>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="mb-4">
+                            <label for="notes" class="form-label fw-bold small text-dark">
+                                Study Goals & Preparation Notes
+                            </label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3">{{ session.notes or '' }}</textarea>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                            <a href="{{ url_for('app.sessions_index') }}" class="btn btn-light text-muted">
+                                <i class="bi bi-arrow-left me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                                <i class="bi bi-check2 me-1"></i>Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setDuration(mins) {
+    document.getElementById('duration_minutes').value = mins;
+}
+
+function filterTasksBySubject(subjectId) {
+    const taskSelect = document.getElementById('task_id');
+    const options = taskSelect.options;
+    for (let i = 0; i < options.length; i++) {
+        const opt = options[i];
+        const optSubject = opt.getAttribute('data-subject');
+        if (!optSubject || optSubject === subjectId) {
+            opt.style.display = '';
+        } else {
+            opt.style.display = 'none';
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const subSelect = document.getElementById('subject_id');
+    if (subSelect && subSelect.value) {
+        filterTasksBySubject(subSelect.value);
+    }
+});
+</script>
+{% endblock %}

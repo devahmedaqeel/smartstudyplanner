@@ -1,0 +1,184 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Add New Subject — {{ settings.title }}{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}" class="text-decoration-none">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('app.subjects_index') }}" class="text-decoration-none">Subjects</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Add Course</li>
+        </ol>
+    </nav>
+    <h1 class="h3 fw-bold mb-1 text-dark">Add Academic Course</h1>
+    <p class="text-secondary small mb-0">Define a new course, credit allocation, difficulty baseline, and target grade for your semester.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Form Card -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 bg-white">
+            <div class="card-header bg-white border-bottom border-light-subtle py-3 px-4">
+                <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-journal-plus text-primary fs-5"></i>
+                    <span>Course Information</span>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('app.subjects_create') }}">
+                    <!-- Course Title & Code -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-8">
+                            <label for="name" class="form-label small fw-semibold text-dark">Subject / Course Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control rounded-3" id="name" name="name" 
+                                   value="{{ form_data.get('name', '') }}" 
+                                   placeholder="e.g. Data Structures & Algorithms" required maxlength="100">
+                            <div class="form-text small">Full title of the enrolled semester course.</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="code" class="form-label small fw-semibold text-dark">Course Code</label>
+                            <input type="text" class="form-control rounded-3 font-monospace" id="code" name="code" 
+                                   value="{{ form_data.get('code', '') }}" 
+                                   placeholder="e.g. CS-301" maxlength="20">
+                            <div class="form-text small">Official catalog or course code.</div>
+                        </div>
+                    </div>
+
+                    <!-- Color Accent Palette -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-dark mb-2">Color Accent & Calendar Badge</label>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            {% for preset in color_presets %}
+                            <label class="color-preset-item position-relative cursor-pointer" title="{{ preset.name }}">
+                                <input type="radio" name="color_accent" value="{{ preset.hex }}" 
+                                       class="visually-hidden color-radio" 
+                                       {% if form_data.get('color_accent', '#2563eb') == preset.hex %}checked{% endif %}>
+                                <span class="d-inline-block rounded-circle border border-2 color-swatch" 
+                                      style="width: 32px; height: 32px; background-color: {{ preset.hex }};"></span>
+                            </label>
+                            {% endfor %}
+                            <div class="d-flex align-items-center gap-1 ms-2">
+                                <span class="small text-secondary">Custom:</span>
+                                <input type="color" id="customColor" class="form-control form-control-color border-0 p-0 rounded-circle" 
+                                       style="width: 32px; height: 32px;" value="{{ form_data.get('color_accent', '#2563eb') }}"
+                                       onchange="document.querySelectorAll('.color-radio').forEach(r => r.checked = false); this.name = 'color_accent';">
+                            </div>
+                        </div>
+                        <div class="form-text small">Used to tag this course across sessions, risk radar, and study schedules.</div>
+                    </div>
+
+                    <!-- Academic Weight: Credits & Difficulty -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="credit_hours" class="form-label small fw-semibold text-dark">Credit Hours <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="credit_hours" name="credit_hours" required>
+                                {% for cr in range(1, 7) %}
+                                <option value="{{ cr }}" {% if form_data.get('credit_hours', '3')|int == cr %}selected{% endif %}>
+                                    {{ cr }} Credit Hour{% if cr > 1 %}s{% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text small">Standard course credit unit weight.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="difficulty_baseline" class="form-label small fw-semibold text-dark">Baseline Cognitive Difficulty <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="difficulty_baseline" name="difficulty_baseline" required>
+                                {% for lvl, desc in difficulty_map.items() %}
+                                <option value="{{ lvl }}" {% if form_data.get('difficulty_baseline', '3')|int == lvl %}selected{% endif %}>
+                                    Level {{ lvl }} — {{ desc }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text small">Used by AI Risk Radar to calculate exam velocity deficits.</div>
+                        </div>
+                    </div>
+
+                    <!-- Study Goals: Weekly Hours & Target Grade -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="weekly_target_hours" class="form-label small fw-semibold text-dark">Weekly Target Study Hours <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" step="0.5" min="0.5" max="40.0" class="form-control" id="weekly_target_hours" name="weekly_target_hours" 
+                                       value="{{ form_data.get('weekly_target_hours', '5.0') }}" required>
+                                <span class="input-group-text bg-light border-light-subtle text-secondary small">hours/week</span>
+                            </div>
+                            <div class="form-text small">Recommended: 2–3 hours per credit hour outside lectures.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="target_grade" class="form-label small fw-semibold text-dark">Target Desired Grade <span class="text-danger">*</span></label>
+                            <select class="form-select rounded-3" id="target_grade" name="target_grade" required>
+                                {% for gr in grade_choices %}
+                                <option value="{{ gr }}" {% if form_data.get('target_grade', 'A') == gr %}selected{% endif %}>
+                                    Grade {{ gr }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text small">Your academic goal for this semester assessment.</div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4 border-light-subtle">
+
+                    <!-- Actions -->
+                    <div class="d-flex align-items-center justify-content-end gap-2">
+                        <a href="{{ url_for('app.subjects_index') }}" class="btn btn-light rounded-pill px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm">
+                            <i class="bi bi-check-circle-fill me-1"></i> Save Subject
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Guidelines Card -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
+            <div class="card-header bg-white border-bottom border-light-subtle py-3 px-4">
+                <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-lightbulb text-warning fs-5"></i>
+                    <span>AI Radar Integration</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="mb-3">
+                    <h6 class="fw-bold text-dark small mb-1">Why Difficulty & Credits Matter</h6>
+                    <p class="text-secondary small mb-0">
+                        The <strong>AI Study Risk & Readiness Radar</strong> weighs each subject according to its difficulty level and credits. Challenging courses receive higher priority during velocity deficit triage.
+                    </p>
+                </div>
+                <hr class="border-light-subtle my-3">
+                <div class="mb-3">
+                    <h6 class="fw-bold text-dark small mb-1">Recommended Study Ratio</h6>
+                    <p class="text-secondary small mb-0">
+                        A typical 3-credit course generally requires <strong>4.5 to 6 hours</strong> of focused revision per week to secure an <strong>A</strong> grade.
+                    </p>
+                </div>
+                <hr class="border-light-subtle my-3">
+                <div>
+                    <h6 class="fw-bold text-dark small mb-1">Next Step After Creation</h6>
+                    <p class="text-secondary small mb-0">
+                        Once saved, you can add syllabus chapters/topics under this course and schedule your upcoming midterms or final exams.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.color-swatch {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.color-radio:checked + .color-swatch {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+    border-color: #ffffff !important;
+}
+</style>
+{% endblock %}

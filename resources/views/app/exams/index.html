@@ -1,0 +1,329 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Exams & Assessments — {{ settings.title }}{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item text-secondary">Academic Planning</li>
+                <li class="breadcrumb-item active" aria-current="page">Exams & Assessments</li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold mb-1 text-dark">Exams & Assessment Milestones</h1>
+        <p class="text-secondary small mb-0">Track upcoming Midterms, Finals, and Quizzes with real-time countdowns and syllabus coverage.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('app.exams_create', subject_id=selected_subject_id or '') }}" class="btn btn-primary px-3 rounded-pill fw-semibold shadow-sm d-inline-flex align-items-center gap-2">
+            <i class="bi bi-calendar-plus-fill"></i>
+            <span>Schedule Assessment</span>
+        </a>
+    </div>
+</div>
+
+<!-- Summary Metric Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+            <div class="card-body p-3 p-xl-4 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary small fw-medium mb-1">Upcoming Exams</div>
+                    <div class="fs-3 fw-bold text-dark">{{ stats.upcoming_exams_count }}</div>
+                    <div class="text-muted small mt-1">Total Scheduled: {{ stats.total_exams }}</div>
+                </div>
+                <div class="avatar-sm rounded-4 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <i class="bi bi-calendar-event-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+            <div class="card-body p-3 p-xl-4 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary small fw-medium mb-1">Closest Assessment</div>
+                    {% if stats.closest_exam %}
+                        <div class="fs-4 fw-bold text-primary text-truncate" style="max-width: 170px;">
+                            {{ stats.closest_exam.title }}
+                        </div>
+                        <div class="text-muted small mt-1">
+                            {% if stats.closest_exam.days_remaining == 0 %}
+                                <span class="badge bg-danger">Today!</span>
+                            {% elif stats.closest_exam.days_remaining == 1 %}
+                                <span class="badge bg-warning text-dark">Tomorrow</span>
+                            {% else %}
+                                <span class="badge bg-info-subtle text-info">{{ stats.closest_exam.days_remaining }} days left</span>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div class="fs-4 fw-bold text-muted">—</div>
+                        <div class="text-muted small mt-1">No upcoming exams</div>
+                    {% endif %}
+                </div>
+                <div class="avatar-sm rounded-4 bg-info-subtle text-info d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <i class="bi bi-hourglass-top fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+            <div class="card-body p-3 p-xl-4 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary small fw-medium mb-1">Urgent Exams</div>
+                    <div class="fs-3 fw-bold {% if stats.urgent_count > 0 %}text-danger{% else %}text-dark{% endif %}">
+                        {{ stats.urgent_count }}
+                    </div>
+                    <div class="text-muted small mt-1">&le; 3 days remaining</div>
+                </div>
+                <div class="avatar-sm rounded-4 bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <i class="bi bi-exclamation-octagon-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+            <div class="card-body p-3 p-xl-4 d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-secondary small fw-medium mb-1">Avg Target Score</div>
+                    <div class="fs-3 fw-bold text-success">{{ stats.avg_target_score }}%</div>
+                    <div class="text-muted small mt-1">Academic Standard</div>
+                </div>
+                <div class="avatar-sm rounded-4 bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <i class="bi bi-trophy-fill fs-4"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Table Card -->
+<div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+    <!-- Filter Toolbar -->
+    <div class="card-header bg-white border-bottom border-light-subtle py-3 px-4">
+        <form method="GET" action="{{ url_for('app.exams_index') }}" class="row g-2 align-items-center">
+            <!-- Search Box -->
+            <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border-end-0 text-muted rounded-start-pill ps-3">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" name="search" class="form-control bg-light border-start-0 rounded-end-pill shadow-none" 
+                           placeholder="Search assessment title or course..." value="{{ search }}">
+                </div>
+            </div>
+
+            <!-- Subject Filter -->
+            <div class="col-6 col-md-3">
+                <select name="subject_id" class="form-select form-select-sm rounded-pill shadow-none" onchange="this.form.submit()">
+                    <option value="">All Academic Courses</option>
+                    {% for subj in subjects %}
+                    <option value="{{ subj.id }}" {% if selected_subject_id == subj.id %}selected{% endif %}>
+                        {{ subj.name }} {% if subj.code %}({{ subj.code }}){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Exam Type Filter -->
+            <div class="col-6 col-md-2">
+                <select name="type" class="form-select form-select-sm rounded-pill shadow-none" onchange="this.form.submit()">
+                    <option value="all" {% if selected_type == 'all' %}selected{% endif %}>All Types</option>
+                    {% for et in exam_types %}
+                    <option value="{{ et|lower }}" {% if selected_type == et|lower %}selected{% endif %}>{{ exam_type_map[et].label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Timeframe Filter -->
+            <div class="col-6 col-md-2">
+                <select name="timeframe" class="form-select form-select-sm rounded-pill shadow-none" onchange="this.form.submit()">
+                    <option value="upcoming" {% if selected_timeframe == 'upcoming' %}selected{% endif %}>Upcoming Exams</option>
+                    <option value="all" {% if selected_timeframe == 'all' %}selected{% endif %}>All Exams</option>
+                    <option value="past" {% if selected_timeframe == 'past' %}selected{% endif %}>Past / Completed</option>
+                </select>
+            </div>
+
+            <!-- Reset Button -->
+            <div class="col-6 col-md-1 text-end">
+                <a href="{{ url_for('app.exams_index') }}" class="btn btn-sm btn-outline-secondary rounded-pill w-100" title="Reset Filters">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Exams Table -->
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-secondary small text-uppercase">
+                <tr>
+                    <th class="ps-4" style="min-width: 140px;">Countdown</th>
+                    <th style="min-width: 220px;">Assessment Title</th>
+                    <th style="min-width: 160px;">Course</th>
+                    <th style="min-width: 130px;">Type</th>
+                    <th style="min-width: 110px;">Weightage</th>
+                    <th style="min-width: 110px;">Target Score</th>
+                    <th style="min-width: 160px;">Syllabus Coverage</th>
+                    <th class="text-end pe-4" style="min-width: 110px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if exams %}
+                    {% for exam in exams %}
+                    <tr class="{% if exam.is_past %}table-light opacity-75{% endif %}">
+                        <!-- Urgency Countdown -->
+                        <td class="ps-4">
+                            <span class="badge bg-{{ exam.urgency_badge }}-subtle text-{{ exam.urgency_badge }} border border-{{ exam.urgency_badge }}-subtle rounded-pill px-3 py-1 fw-semibold small">
+                                {% if exam.is_urgent %}
+                                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                {% elif exam.is_past %}
+                                    <i class="bi bi-check2 me-1"></i>
+                                {% else %}
+                                    <i class="bi bi-clock me-1"></i>
+                                {% endif %}
+                                {{ exam.urgency_label }}
+                            </span>
+                            <div class="text-muted small mt-1 ps-1" style="font-size: 0.72rem;">
+                                {{ exam.exam_date[:10] }} ({{ exam.exam_date[11:16] }})
+                            </div>
+                        </td>
+
+                        <!-- Title -->
+                        <td>
+                            <a href="{{ url_for('app.exams_show', exam_id=exam.id) }}" class="fw-bold text-dark text-decoration-none">
+                                {{ exam.title }}
+                            </a>
+                            {% if exam.readiness_score is not none %}
+                                <div class="mt-1">
+                                    <span class="badge {% if exam.risk_level == 'High' %}bg-danger{% elif exam.risk_level == 'Medium' %}bg-warning text-dark{% else %}bg-success{% endif %} rounded-pill px-2 py-0" style="font-size: 0.68rem;">
+                                        Radar Readiness: {{ exam.readiness_score }}%
+                                    </span>
+                                </div>
+                            {% endif %}
+                        </td>
+
+                        <!-- Subject -->
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rounded-circle d-inline-block" style="width: 10px; height: 10px; background-color: {{ exam.color_accent }}; flex-shrink: 0;"></span>
+                                <span class="fw-semibold small text-dark">{{ exam.subject_name }}</span>
+                            </div>
+                            {% if exam.subject_code %}
+                                <div class="text-muted ms-3" style="font-size: 0.72rem;">{{ exam.subject_code }}</div>
+                            {% endif %}
+                        </td>
+
+                        <!-- Type -->
+                        <td>
+                            {% set type_info = exam_type_map.get(exam.exam_type, {'label': exam.exam_type, 'badge': 'secondary', 'icon': 'bi-award'}) %}
+                            <span class="badge bg-{{ type_info.badge }}-subtle text-{{ type_info.badge }} border border-{{ type_info.badge }}-subtle rounded-pill px-2 py-1 small">
+                                <i class="bi {{ type_info.icon }} me-1"></i>{{ type_info.label }}
+                            </span>
+                        </td>
+
+                        <!-- Weightage -->
+                        <td>
+                            <span class="fw-bold text-dark">{{ exam.weightage_in_course }}%</span>
+                            <span class="text-muted small">of grade</span>
+                        </td>
+
+                        <!-- Target Score -->
+                        <td>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1 fw-bold">
+                                {{ exam.target_score_percentage }}%
+                            </span>
+                        </td>
+
+                        <!-- Syllabus Coverage -->
+                        <td>
+                            <div class="d-flex align-items-center justify-content-between small mb-1">
+                                <span class="text-muted" style="font-size: 0.75rem;">{{ exam.completed_topics_count }}/{{ exam.topic_count }} Chapters</span>
+                                <span class="fw-bold text-dark" style="font-size: 0.75rem;">{{ exam.coverage_rate }}%</span>
+                            </div>
+                            <div class="progress" style="height: 5px;">
+                                <div class="progress-bar {% if exam.coverage_rate >= 75 %}bg-success{% elif exam.coverage_rate >= 40 %}bg-warning{% else %}bg-primary{% endif %} rounded-pill" 
+                                     role="progressbar" style="width: {{ exam.coverage_rate }}%"></div>
+                            </div>
+                        </td>
+
+                        <!-- Action Buttons -->
+                        <td class="text-end pe-4">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('app.exams_show', exam_id=exam.id) }}" class="btn btn-light text-primary" title="View Assessment Details">
+                                    <i class="bi bi-eye-fill"></i>
+                                </a>
+                                <a href="{{ url_for('app.exams_edit', exam_id=exam.id) }}" class="btn btn-light text-secondary" title="Edit Assessment">
+                                    <i class="bi bi-pencil-fill"></i>
+                                </a>
+                                <button type="button" class="btn btn-light text-danger" data-bs-toggle="modal" data-bs-target="#deleteExamModal{{ exam.id }}" title="Delete Assessment">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </div>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade text-start" id="deleteExamModal{{ exam.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content border-0 shadow rounded-4">
+                                        <div class="modal-header border-bottom-0 pb-0">
+                                            <h5 class="modal-title fw-bold text-danger d-flex align-items-center gap-2">
+                                                <i class="bi bi-exclamation-triangle-fill"></i> Confirm Exam Deletion
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body py-3">
+                                            <p class="mb-2">Are you sure you want to delete this scheduled assessment?</p>
+                                            <div class="p-3 bg-light rounded-3">
+                                                <div class="fw-bold text-dark">{{ exam.title }}</div>
+                                                <div class="small text-secondary">{{ exam.subject_name }} &bull; {{ exam.exam_date[:10] }}</div>
+                                            </div>
+                                            <p class="text-muted small mt-2 mb-0">
+                                                <i class="bi bi-info-circle me-1"></i>Linked syllabus topics will not be deleted; their exam association will simply be cleared.
+                                            </p>
+                                        </div>
+                                        <div class="modal-footer border-top-0 pt-0">
+                                            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                                            <form method="POST" action="{{ url_for('app.exams_delete', exam_id=exam.id) }}">
+                                                <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">Delete Assessment</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <div class="py-4">
+                                <div class="avatar-lg rounded-circle bg-light text-muted d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
+                                    <i class="bi bi-calendar-x fs-2"></i>
+                                </div>
+                                <h5 class="fw-bold text-dark mb-1">No Assessments Found</h5>
+                                <p class="text-secondary small mb-3">
+                                    {% if search or selected_type != 'all' or selected_subject_id %}
+                                        No exams match your filter criteria. Try resetting filters.
+                                    {% else %}
+                                        You haven't scheduled any upcoming Midterms, Finals, or Quizzes yet.
+                                    {% endif %}
+                                </p>
+                                <a href="{{ url_for('app.exams_create', subject_id=selected_subject_id or '') }}" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold">
+                                    <i class="bi bi-calendar-plus-fill me-1"></i> Schedule Assessment Now
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

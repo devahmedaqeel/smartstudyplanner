@@ -1,0 +1,211 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Edit Topic — {{ task.title }} — {{ settings.title }}{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}" class="text-decoration-none">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('app.tasks_index') }}" class="text-decoration-none">Tasks & Syllabus</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('app.tasks_show', task_id=task.id) }}" class="text-decoration-none">{{ task.title }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Edit</li>
+        </ol>
+    </nav>
+    <h1 class="h3 fw-bold mb-1 text-dark">Edit Syllabus Topic</h1>
+    <p class="text-secondary small mb-0">Update learning objectives, cognitive parameters, or study duration estimates.</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 bg-white">
+            <div class="card-header bg-white border-bottom border-light-subtle py-3 px-4">
+                <h5 class="card-title fw-bold mb-0 text-dark">Edit Topic Details</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('app.tasks_edit', task_id=task.id) }}">
+                    <!-- Row 1: Subject and Exam Association -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label for="subject_id" class="form-label small fw-semibold text-secondary">
+                                Academic Course / Subject <span class="text-danger">*</span>
+                            </label>
+                            <select name="subject_id" id="subject_id" class="form-select rounded-3 shadow-none" required>
+                                {% for subj in subjects %}
+                                <option value="{{ subj.id }}" {% if (form_data.subject_id and form_data.subject_id|string == subj.id|string) or (not form_data.subject_id and task.subject_id|string == subj.id|string) %}selected{% endif %}>
+                                    {{ subj.name }} {% if subj.code %}({{ subj.code }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label for="exam_id" class="form-label small fw-semibold text-secondary">
+                                Linked Assessment / Exam <span class="text-muted fw-normal">(Optional)</span>
+                            </label>
+                            <select name="exam_id" id="exam_id" class="form-select rounded-3 shadow-none">
+                                <option value="">None (Independent Topic)</option>
+                                {% for exam in exams %}
+                                <option value="{{ exam.id }}" {% if (form_data.exam_id and form_data.exam_id|string == exam.id|string) or (not form_data.exam_id and task.exam_id|string == exam.id|string) %}selected{% endif %}>
+                                    {{ exam.title }} ({{ exam.exam_date[:10] }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Title -->
+                    <div class="mb-3">
+                        <label for="title" class="form-label small fw-semibold text-secondary">
+                            Topic / Chapter Title <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" name="title" id="title" class="form-control rounded-3 shadow-none" 
+                               value="{{ form_data.title or task.title }}" required maxlength="150">
+                    </div>
+
+                    <!-- Row 3: Description -->
+                    <div class="mb-3">
+                        <label for="description" class="form-label small fw-semibold text-secondary">
+                            Sub-topics, Notes or Key Concepts <span class="text-muted fw-normal">(Optional)</span>
+                        </label>
+                        <textarea name="description" id="description" class="form-control rounded-3 shadow-none" rows="3">{{ form_data.description if form_data.description is defined else (task.description or '') }}</textarea>
+                    </div>
+
+                    <!-- Row 4: Deadline & Estimated Duration -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="deadline" class="form-label small fw-semibold text-secondary">
+                                Target Completion Deadline
+                            </label>
+                            <input type="datetime-local" name="deadline" id="deadline" class="form-control rounded-3 shadow-none" 
+                                   value="{{ form_data.deadline or (task.deadline[:16].replace(' ', 'T') if task.deadline else '') }}">
+                            <div class="form-text small">Current: {{ task.deadline }}</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="estimated_duration_minutes" class="form-label small fw-semibold text-secondary">
+                                Estimated Study Time (Minutes)
+                            </label>
+                            <div class="input-group">
+                                <input type="number" name="estimated_duration_minutes" id="estimated_duration_minutes" 
+                                       class="form-control rounded-start-3 shadow-none" 
+                                       value="{{ form_data.estimated_duration_minutes or task.estimated_duration_minutes }}" min="5" max="720" step="5">
+                                <span class="input-group-text rounded-end-3 bg-light text-secondary">mins</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="text-light-subtle my-4">
+
+                    <!-- Section: Cognitive Parameters -->
+                    <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-cpu text-primary"></i> Cognitive & Prioritization Parameters
+                    </h6>
+
+                    <div class="row g-3 mb-4">
+                        <!-- Difficulty -->
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Difficulty Level</label>
+                            <div class="d-flex flex-column gap-2">
+                                {% set cur_diff = form_data.difficulty or task.difficulty %}
+                                {% for diff in difficulty_choices %}
+                                {% set info = difficulty_map.get(diff) %}
+                                <label class="border rounded-3 p-2 d-flex align-items-center gap-2 cursor-pointer bg-light-subtle">
+                                    <input type="radio" name="difficulty" value="{{ diff }}" class="form-check-input mt-0"
+                                           {% if cur_diff == diff %}checked{% endif %}>
+                                    <span class="badge bg-{{ info.badge }}-subtle text-{{ info.badge }} border border-{{ info.badge }}-subtle rounded-pill px-2 py-0">
+                                        <i class="bi {{ info.icon }} me-1"></i>{{ info.label }}
+                                    </span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Priority -->
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Priority Level</label>
+                            <div class="d-flex flex-column gap-2">
+                                {% set cur_prio = form_data.priority or task.priority %}
+                                {% for prio in priority_choices %}
+                                {% set info = priority_map.get(prio) %}
+                                <label class="border rounded-3 p-2 d-flex align-items-center gap-2 cursor-pointer bg-light-subtle">
+                                    <input type="radio" name="priority" value="{{ prio }}" class="form-check-input mt-0"
+                                           {% if cur_prio == prio %}checked{% endif %}>
+                                    <span class="badge bg-{{ info.badge }}-subtle text-{{ info.badge }} border border-{{ info.badge }}-subtle rounded-pill px-2 py-0">
+                                        {{ info.label }}
+                                    </span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Prior Knowledge -->
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Prior Knowledge</label>
+                            <div class="d-flex flex-column gap-2">
+                                {% set cur_know = form_data.prior_knowledge or task.prior_knowledge %}
+                                {% for know in knowledge_choices %}
+                                {% set info = knowledge_map.get(know) %}
+                                <label class="border rounded-3 p-2 d-flex align-items-center gap-2 cursor-pointer bg-light-subtle">
+                                    <input type="radio" name="prior_knowledge" value="{{ know }}" class="form-check-input mt-0"
+                                           {% if cur_know == know %}checked{% endif %}>
+                                    <span class="small fw-semibold text-dark">{{ info.label }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Confidence Level -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-secondary d-block">
+                            Self-Confidence Rating (1 to 5 Stars)
+                        </label>
+                        {% set cur_conf = form_data.confidence_rating if form_data.confidence_rating is defined else task.confidence_rating %}
+                        <select name="confidence_rating" id="confidence_rating" class="form-select rounded-3 shadow-none" style="max-width: 220px;">
+                            <option value="0" {% if cur_conf|string == '0' %}selected{% endif %}>0 - Not Assessed Yet</option>
+                            <option value="1" {% if cur_conf|string == '1' %}selected{% endif %}>⭐ 1 - Very Low</option>
+                            <option value="2" {% if cur_conf|string == '2' %}selected{% endif %}>⭐⭐ 2 - Low</option>
+                            <option value="3" {% if cur_conf|string == '3' %}selected{% endif %}>⭐⭐⭐ 3 - Moderate</option>
+                            <option value="4" {% if cur_conf|string == '4' %}selected{% endif %}>⭐⭐⭐⭐ 4 - Confident</option>
+                            <option value="5" {% if cur_conf|string == '5' %}selected{% endif %}>⭐⭐⭐⭐⭐ 5 - Mastered</option>
+                        </select>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top border-light-subtle">
+                        <a href="{{ url_for('app.tasks_show', task_id=task.id) }}" class="btn btn-light rounded-pill px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm">
+                            <i class="bi bi-check-circle-fill me-1"></i> Update Topic
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Topic Status & Quick Action Sidebar -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
+            <div class="card-body p-4">
+                <h6 class="fw-bold text-dark mb-3">Topic State</h6>
+                <div class="d-flex align-items-center justify-content-between mb-3 p-3 bg-light rounded-3">
+                    <span class="text-secondary small">Current Status:</span>
+                    <span class="badge {% if task.task_status == 'COMPLETED' %}bg-success{% elif task.task_status == 'IN_PROGRESS' %}bg-primary{% else %}bg-secondary{% endif %} rounded-pill px-3 py-1">
+                        {{ task.task_status }}
+                    </span>
+                </div>
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small">Revisions Logged:</span>
+                    <span class="fw-bold text-dark">{{ task.revision_count }}</span>
+                </div>
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="text-muted small">Created At:</span>
+                    <span class="text-secondary small">{{ task.created_at[:10] }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

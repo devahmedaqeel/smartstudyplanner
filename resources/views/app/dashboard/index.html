@@ -1,0 +1,715 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Student Command Center — {{ settings.title if settings and settings.title else 'Smart Study Planner' }}{% endblock %}
+
+{% block head_extra %}
+<style>
+    /* Modern Dashboard Styling Enhancements */
+    .dashboard-hero {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: #ffffff;
+        border-radius: 1rem;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.15);
+        position: relative;
+        overflow: hidden;
+    }
+    .dashboard-hero::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(14, 165, 233, 0.15) 0%, rgba(14, 165, 233, 0) 70%);
+        pointer-events: none;
+    }
+    .streak-pill-glow {
+        animation: pulse-glow 2s infinite ease-in-out;
+    }
+    @keyframes pulse-glow {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+        50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+    }
+    .launchpad-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.85rem;
+        padding: 0.85rem 1rem;
+        transition: all 0.2s ease;
+        text-decoration: none !important;
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+    }
+    .launchpad-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+        border-color: #cbd5e1;
+    }
+    .launchpad-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 0.65rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+    .stat-card-modern {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.85rem;
+        padding: 1.25rem;
+        transition: all 0.2s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .stat-card-modern:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+        border-color: #cbd5e1;
+    }
+    .stat-icon-wrapper {
+        width: 48px;
+        height: 48px;
+        border-radius: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        flex-shrink: 0;
+    }
+    .course-card-hover {
+        transition: all 0.2s ease;
+        border: 1px solid #e2e8f0;
+    }
+    .course-card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
+        border-color: #cbd5e1;
+    }
+    .guidance-card {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #0284c7;
+        border-radius: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 pb-5">
+    <!-- Hero Greeting & Header Strip -->
+    <div class="dashboard-hero p-4 mt-4 mb-4">
+        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 position-relative" style="z-index: 1;">
+            <div class="d-flex align-items-center gap-3">
+                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-4 shadow-sm" style="width: 54px; height: 54px; border: 2px solid rgba(255,255,255,0.2);">
+                    {{ student.full_name[:1] }}
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                        <h2 class="h4 mb-0 fw-bold text-white">
+                            Welcome back, {{ student.full_name }}!
+                        </h2>
+                        <span class="badge {{ streak.badge_class }} px-2.5 py-1 rounded-pill small fw-semibold streak-pill-glow">
+                            <i class="bi {{ streak.icon }} me-1"></i>{{ streak.streak_days }}-Day Streak &bull; {{ streak.badge }}
+                        </span>
+                    </div>
+                    <div class="text-slate-300 small opacity-75">
+                        <span class="font-monospace text-info">@{{ student.username }}</span> &bull; Academic Year 2026
+                        {% if streak.studied_today %}
+                            &bull; <span class="text-emerald-400 fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Study block completed today</span>
+                        {% else %}
+                            &bull; <span class="text-amber-300 fw-semibold"><i class="bi bi-fire me-1"></i>Log today's study to extend streak!</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Pill Buttons -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="btn btn-danger btn-sm px-3 py-2 rounded-pill shadow-sm fw-semibold d-inline-flex align-items-center gap-1.5"
+                    data-bs-toggle="modal" data-bs-target="#pomodoroModal">
+                    <i class="bi bi-stopwatch fs-6"></i>
+                    <span>Focus Timer</span>
+                </button>
+                <a href="{{ url_for('app.sessions_quick_log') }}" class="btn btn-warning btn-sm px-3 py-2 rounded-pill shadow-sm fw-semibold text-dark d-inline-flex align-items-center gap-1.5">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                    <span>Quick Log</span>
+                </a>
+                <a href="{{ url_for('app.sessions_create') }}" class="btn btn-outline-light btn-sm px-3 py-2 rounded-pill shadow-sm d-inline-flex align-items-center gap-1.5">
+                    <i class="bi bi-calendar-plus"></i>
+                    <span>Schedule Block</span>
+                </a>
+                <a href="{{ url_for('app.radar_index') }}" class="btn btn-primary btn-sm px-3 py-2 rounded-pill shadow-sm fw-semibold d-inline-flex align-items-center gap-1.5">
+                    <i class="bi bi-shield-shaded"></i>
+                    <span>Risk Radar</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Feature Launchpad Hub (5 Core Student Capabilities) -->
+    <div class="row g-2.5 mb-4">
+        <div class="col-6 col-md-4 col-xl">
+            <a href="{{ url_for('app.advisor_index') }}" class="launchpad-card h-100">
+                <div class="launchpad-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div class="text-truncate">
+                    <div class="fw-bold text-dark small text-truncate">StudyBuddy AI</div>
+                    <div class="text-muted text-xs text-truncate">Academic Advisor</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+            <a href="{{ url_for('app.flashcards_index') }}" class="launchpad-card h-100">
+                <div class="launchpad-icon bg-success-subtle text-success">
+                    <i class="bi bi-card-text"></i>
+                </div>
+                <div class="text-truncate">
+                    <div class="fw-bold text-dark small text-truncate">Flashcards</div>
+                    <div class="text-muted text-xs text-truncate">Active Recall Drills</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+            <a href="{{ url_for('app.timetable_index') }}" class="launchpad-card h-100">
+                <div class="launchpad-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-calendar-week"></i>
+                </div>
+                <div class="text-truncate">
+                    <div class="fw-bold text-dark small text-truncate">Visual Timetable</div>
+                    <div class="text-muted text-xs text-truncate">7-Day Study Grid</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-md-6 col-xl">
+            <a href="{{ url_for('app.analytics_index') }}" class="launchpad-card h-100">
+                <div class="launchpad-icon bg-info-subtle text-info">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                </div>
+                <div class="text-truncate">
+                    <div class="fw-bold text-dark small text-truncate">Analytics</div>
+                    <div class="text-muted text-xs text-truncate">Study Velocity Charts</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-xl">
+            <a href="{{ url_for('app.radar_index') }}" class="launchpad-card h-100">
+                <div class="launchpad-icon bg-danger-subtle text-danger">
+                    <i class="bi bi-shield-exclamation"></i>
+                </div>
+                <div class="text-truncate">
+                    <div class="fw-bold text-dark small text-truncate">Risk Radar</div>
+                    <div class="text-muted text-xs text-truncate">Readiness &amp; Recovery</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Daily Strategic Guidance Banner -->
+    <div class="guidance-card p-3 mb-4 shadow-sm">
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div class="d-flex align-items-start gap-3">
+                <div class="rounded-circle p-2 bg-primary bg-opacity-10 text-primary fs-5 lh-1 mt-0.5">
+                    <i class="bi bi-lightbulb-fill"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="text-xs fw-bold text-uppercase text-primary letter-spacing-1">Daily Strategic Guidance</span>
+                        {% if is_ai_powered %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle text-2xs px-2 py-0.5 rounded-pill fw-semibold">
+                                <i class="bi bi-robot me-1"></i>AI Active
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle text-2xs px-2 py-0.5 rounded-pill fw-semibold">
+                                <i class="bi bi-cpu me-1"></i>Rule-Based
+                            </span>
+                        {% endif %}
+                    </div>
+                    <p class="text-dark mb-0 small fw-medium">
+                        {{ ai_recommendation }}
+                    </p>
+                </div>
+            </div>
+            <div class="text-end text-nowrap d-none d-md-block">
+                {% if ai_available %}
+                    <span class="badge bg-success-subtle text-success small py-1.5 px-3 border border-success-subtle rounded-pill">
+                        <i class="bi bi-check-circle-fill me-1"></i>AI Connected
+                    </span>
+                {% else %}
+                    <span class="badge bg-white text-muted small py-1.5 px-3 border rounded-pill shadow-2xs">
+                        <i class="bi bi-shield-check me-1"></i>Offline Mode
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Urgent High Risk Alert Banner (Conditional) -->
+    {% if high_risk_exam %}
+    <div class="alert alert-danger border-0 shadow-sm d-flex flex-column flex-md-row align-items-md-center justify-content-between p-3.5 mb-4 rounded-3 border-start border-danger border-4" role="alert">
+        <div class="d-flex align-items-start gap-3 mb-2 mb-md-0">
+            <div class="fs-2 text-danger lh-1 mt-1">
+                <i class="bi bi-shield-slash-fill"></i>
+            </div>
+            <div>
+                <strong class="text-danger d-block fs-6">
+                    Urgent Academic Alert: {{ high_risk_exam.title }} is at HIGH RISK ({{ high_risk_exam.assessment.readiness_score }}% Readiness)
+                </strong>
+                <span class="text-muted small">
+                    Exam is in <strong>{{ high_risk_exam.days_remaining }} day(s)</strong> with an estimated preparation velocity deficit of <strong>{{ high_risk_exam.assessment.velocity_deficit_hours }} hours</strong>.
+                </span>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 text-nowrap">
+            {% if high_risk_plan %}
+                <a href="{{ url_for('app.radar_plan_show', plan_id=high_risk_plan.id) }}" class="btn btn-danger btn-sm px-3 shadow-sm fw-bold">
+                    <i class="bi bi-life-preserver me-1"></i>Open Recovery Plan
+                </a>
+            {% else %}
+                <a href="{{ url_for('app.radar_generate_recovery', exam_id=high_risk_exam.id) }}" class="btn btn-danger btn-sm px-3 shadow-sm fw-bold">
+                    <i class="bi bi-magic me-1"></i>Synthesize Recovery Plan
+                </a>
+            {% endif %}
+            <a href="{{ url_for('app.radar_show', assessment_id=high_risk_exam.assessment.id) }}" class="btn btn-outline-danger btn-sm px-3">
+                Diagnosis
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Top 4 Command Center Stat Cards -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Academic Readiness Average -->
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card-modern border-start border-primary border-4">
+                <div>
+                    <div class="d-flex align-items-start justify-content-between mb-2">
+                        <div>
+                            <span class="text-xs fw-bold text-uppercase text-primary letter-spacing-1">Overall Exam Readiness</span>
+                            <div class="fs-3 fw-bold text-dark mt-1">{{ avg_readiness }}%</div>
+                        </div>
+                        <div class="stat-icon-wrapper bg-primary-subtle text-primary">
+                            <i class="bi bi-shield-shaded"></i>
+                        </div>
+                    </div>
+                    <div class="progress my-2" style="height: 6px;">
+                        <div class="progress-bar {% if avg_readiness >= 75 %}bg-success{% elif avg_readiness >= 50 %}bg-warning{% else %}bg-danger{% endif %}"
+                             role="progressbar" style="width: {{ avg_readiness }}%"></div>
+                    </div>
+                </div>
+                <div class="pt-2 border-top mt-2 d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">Target: &ge; 75% Readiness</span>
+                    <a href="{{ url_for('app.radar_index') }}" class="text-primary fw-semibold text-decoration-none">
+                        Radar &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Daily Study Streak -->
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card-modern border-start border-warning border-4">
+                <div>
+                    <div class="d-flex align-items-start justify-content-between mb-2">
+                        <div>
+                            <span class="text-xs fw-bold text-uppercase text-warning text-dark letter-spacing-1">Study Streak</span>
+                            <div class="fs-3 fw-bold text-dark mt-1 d-flex align-items-center gap-1.5">
+                                <span>{{ streak.streak_days }}</span>
+                                <span class="fs-6 fw-normal text-muted">day(s)</span>
+                                <i class="bi bi-fire text-danger fs-5"></i>
+                            </div>
+                        </div>
+                        <div class="stat-icon-wrapper bg-warning-subtle text-warning">
+                            <i class="bi bi-trophy-fill"></i>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        Rank: <strong class="text-dark">{{ streak.badge }}</strong>
+                    </div>
+                </div>
+                <div class="pt-2 border-top mt-2 d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">{{ 'Logged today' if streak.studied_today else 'Pending today' }}</span>
+                    <a href="{{ url_for('app.sessions_index') }}" class="text-warning text-dark fw-semibold text-decoration-none">
+                        Sessions &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Today's Planned Study Hours -->
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card-modern border-start border-success border-4">
+                <div>
+                    <div class="d-flex align-items-start justify-content-between mb-2">
+                        <div>
+                            <span class="text-xs fw-bold text-uppercase text-success letter-spacing-1">Today's Agenda</span>
+                            <div class="fs-3 fw-bold text-dark mt-1">
+                                {{ today_planned_hours }} <span class="fs-6 fw-normal text-muted">hrs</span>
+                            </div>
+                        </div>
+                        <div class="stat-icon-wrapper bg-success-subtle text-success">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-1">
+                        <strong>{{ today_sessions|length }}</strong> study block(s) scheduled for today
+                    </div>
+                </div>
+                <div class="pt-2 border-top mt-2 d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">Target: {{ student.preferred_daily_hours or 3.0 }}h</span>
+                    <a href="{{ url_for('app.timetable_index') }}" class="text-success fw-semibold text-decoration-none">
+                        Timetable &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Active Syllabus Completion Rate -->
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card-modern border-start border-info border-4">
+                <div>
+                    <div class="d-flex align-items-start justify-content-between mb-2">
+                        <div>
+                            <span class="text-xs fw-bold text-uppercase text-info letter-spacing-1">Syllabus Mastery</span>
+                            <div class="fs-3 fw-bold text-dark mt-1">{{ global_syllabus_completion }}%</div>
+                        </div>
+                        <div class="stat-icon-wrapper bg-info-subtle text-info">
+                            <i class="bi bi-journal-check"></i>
+                        </div>
+                    </div>
+                    <div class="progress my-2" style="height: 6px;">
+                        <div class="progress-bar bg-info" role="progressbar" style="width: {{ global_syllabus_completion }}%"></div>
+                    </div>
+                </div>
+                <div class="pt-2 border-top mt-2 d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">{{ total_all_completed }}/{{ total_all_tasks }} Chapters</span>
+                    <a href="{{ url_for('app.tasks_index') }}" class="text-info fw-semibold text-decoration-none">
+                        Topics &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Row -->
+    <div class="row g-4 mb-4">
+        <!-- Left Main Column (8 cols) -->
+        <div class="col-lg-8">
+            <!-- Section 1: Today's Study Block Agenda -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4 overflow-hidden">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-clock-history text-primary fs-5"></i>
+                        <h6 class="m-0 fw-bold text-dark">Today's Scheduled Study Agenda</h6>
+                        {% if today_sessions %}
+                            <span class="badge bg-primary-subtle text-primary rounded-pill small">{{ today_sessions|length }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('app.sessions_create') }}" class="btn btn-sm btn-primary px-3 shadow-sm rounded-pill">
+                            <i class="bi bi-plus-circle me-1"></i>Add Session
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if today_sessions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small text-muted text-uppercase">
+                                <tr>
+                                    <th class="ps-4">Course &amp; Session</th>
+                                    <th>Time</th>
+                                    <th>Duration</th>
+                                    <th>Status</th>
+                                    <th class="text-end pe-4">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sess in today_sessions %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="rounded-circle me-3 flex-shrink-0 shadow-2xs"
+                                                style="width: 14px; height: 14px; background-color: {{ sess.color_accent or '#4e73df' }};">
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-dark">{{ sess.title }}</div>
+                                                <div class="small text-muted">{{ sess.subject_code }} &bull; {{ sess.subject_name }}</div>
+                                                {% if sess.task_title %}
+                                                <div class="text-muted text-truncate small" style="max-width: 240px;">
+                                                    <i class="bi bi-journal-text me-1 text-primary"></i>{{ sess.task_title }}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="small fw-semibold text-dark font-monospace">{{ sess.start_time[11:16] }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border font-monospace">
+                                            {{ sess.duration_minutes }}m
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ sess.status_meta.badge }} px-2.5 py-1 small rounded-pill">
+                                            <i class="bi {{ sess.status_meta.icon }} me-1"></i>{{ sess.status_meta.label }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        {% if sess.session_status == 'SCHEDULED' %}
+                                        <a href="{{ url_for('app.sessions_log', session_id=sess.id) }}"
+                                            class="btn btn-sm btn-success px-3 shadow-sm rounded-pill fw-semibold">
+                                            <i class="bi bi-check2-circle me-1"></i>Log Reflection
+                                        </a>
+                                        {% else %}
+                                        <span class="badge bg-secondary-subtle text-secondary border px-2.5 py-1 small rounded-pill">
+                                            <i class="bi bi-check-all me-1"></i>Completed
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 px-3">
+                        <div class="rounded-circle bg-primary-subtle text-primary p-3 d-inline-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px;">
+                            <i class="bi bi-calendar-check fs-2"></i>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1">No Study Blocks Scheduled for Today</h6>
+                        <p class="text-muted small mb-3 max-w-md mx-auto">Keep your momentum steady. Schedule a 45-minute focused block or launch the Focus Timer.</p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <a href="{{ url_for('app.sessions_create') }}" class="btn btn-primary btn-sm px-3.5 py-1.5 rounded-pill shadow-sm">
+                                <i class="bi bi-calendar-plus me-1"></i>Schedule Study Block
+                            </a>
+                            <button type="button" class="btn btn-outline-danger btn-sm px-3.5 py-1.5 rounded-pill shadow-sm fw-semibold"
+                                data-bs-toggle="modal" data-bs-target="#pomodoroModal">
+                                <i class="bi bi-stopwatch me-1"></i>Start Focus Timer
+                            </button>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Section 2: Course Progress & Radar Risk Matrix -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4 overflow-hidden">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-mortarboard text-primary fs-5"></i>
+                        <h6 class="m-0 fw-bold text-dark">Enrolled Courses &amp; Exam Readiness Matrix</h6>
+                    </div>
+                    <a href="{{ url_for('app.subjects_index') }}" class="small text-decoration-none fw-semibold text-primary">
+                        View All Courses &rarr;
+                    </a>
+                </div>
+                <div class="card-body p-3">
+                    {% if subjects %}
+                    <div class="row g-3">
+                        {% for sub in subjects %}
+                        <div class="col-md-6">
+                            <div class="card course-card-hover rounded-3 h-100 shadow-none">
+                                <div class="card-body p-3.5">
+                                    <div class="d-flex align-items-start justify-content-between mb-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="rounded-circle shadow-2xs"
+                                                style="width: 12px; height: 12px; background-color: {{ sub.color_accent or '#4e73df' }};">
+                                            </div>
+                                            <span class="badge bg-light text-dark border small fw-bold font-monospace">
+                                                {{ sub.code }}
+                                            </span>
+                                        </div>
+                                        {% if sub.latest_exam and sub.latest_exam.assessment %}
+                                            {% set ass = sub.latest_exam.assessment %}
+                                            <span class="badge {{ ass.meta.badge if ass.meta else 'bg-secondary' }} text-xs px-2.5 py-1 rounded-pill">
+                                                {{ ass.meta.label if ass.meta else ass.risk_level }} ({{ ass.readiness_score }}%)
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary-subtle text-secondary border text-xs px-2 py-0.5 rounded-pill">Not Evaluated</span>
+                                        {% endif %}
+                                    </div>
+                                    <h6 class="fw-bold text-dark mb-2 text-truncate" title="{{ sub.name }}">{{ sub.name }}</h6>
+
+                                    <!-- Progress Bar -->
+                                    <div class="d-flex justify-content-between text-xs text-muted mb-1">
+                                        <span>Syllabus Topics</span>
+                                        <span class="fw-semibold text-dark">{{ sub.task_completed }}/{{ sub.task_total }} ({{ sub.progress_pct }}%)</span>
+                                    </div>
+                                    <div class="progress mb-2.5" style="height: 6px;">
+                                        <div class="progress-bar rounded-pill" role="progressbar"
+                                            style="width: {{ sub.progress_pct }}%; background-color: {{ sub.color_accent or '#4e73df' }};">
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex align-items-center justify-content-between pt-2 border-top text-xs text-muted">
+                                        <span>Credits: <strong class="text-dark">{{ sub.credit_hours }}</strong></span>
+                                        <div class="d-flex gap-2">
+                                            <a href="{{ url_for('app.tasks_index', subject_id=sub.id) }}" class="text-primary text-decoration-none fw-semibold">
+                                                Topics &rarr;
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted small">
+                        No courses enrolled yet. <a href="{{ url_for('app.subjects_create') }}">Add your first course</a>.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side Column (4 cols) -->
+        <div class="col-lg-4">
+            <!-- 1. Weekly Study Velocity Gauge Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                    <h6 class="m-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="bi bi-speedometer text-primary"></i>
+                        <span>Weekly Study Velocity</span>
+                    </h6>
+                    <span class="badge {% if weekly_velocity_pct >= 80 %}bg-success{% elif weekly_velocity_pct >= 40 %}bg-warning text-dark{% else %}bg-danger{% endif %} px-2.5 py-1 rounded-pill">
+                        {{ weekly_velocity_pct }}%
+                    </span>
+                </div>
+                <div class="card-body p-3.5">
+                    <div class="d-flex align-items-baseline justify-content-between mb-2">
+                        <div>
+                            <span class="fs-3 fw-bold text-dark">{{ week_logged_hours }}</span>
+                            <span class="text-muted small">/ {{ weekly_target_hours }} hrs target</span>
+                        </div>
+                        <span class="text-xs text-muted">Rolling 7 Days</span>
+                    </div>
+                    <div class="progress mb-3" style="height: 8px;">
+                        <div class="progress-bar rounded-pill {% if weekly_velocity_pct >= 80 %}bg-success{% elif weekly_velocity_pct >= 40 %}bg-warning{% else %}bg-danger{% endif %}"
+                            role="progressbar" style="width: {{ weekly_velocity_pct }}%"></div>
+                    </div>
+
+                    <div class="list-group list-group-flush small">
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Session Discipline:</span>
+                            <span class="fw-bold text-dark">{{ session_stats.completion_rate }}%</span>
+                        </div>
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Avg Focus Quality:</span>
+                            <span class="text-warning fw-bold">
+                                {{ session_stats.avg_focus }}/5 <i class="bi bi-star-fill small"></i>
+                            </span>
+                        </div>
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
+                            <span class="text-muted">Missed Blocks:</span>
+                            <span class="{% if session_stats.missed_count > 0 %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                                {{ session_stats.missed_count }} session(s)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Cognitive Overload & Burnout Prevention Monitor -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4 border-start {% if burnout_status.level == 'CRITICAL' %}border-danger{% elif burnout_status.level == 'FATIGUE' %}border-warning{% else %}border-success{% endif %} border-4">
+                <div class="card-body p-3.5">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h6 class="fw-bold text-dark mb-0 small d-flex align-items-center gap-1.5">
+                            <i class="bi {{ burnout_status.icon }} text-primary"></i>
+                            <span>Burnout Prevention Monitor</span>
+                        </h6>
+                        <span class="badge {{ burnout_status.badge }} text-2xs px-2.5 py-1 rounded-pill">
+                            {{ burnout_status.level }}
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-baseline mb-1">
+                        <span class="text-xs text-muted">Daily Mental Load:</span>
+                        <span class="small fw-bold text-dark">{{ burnout_status.logged_hours }} / {{ burnout_status.max_daily_capacity }} hrs</span>
+                    </div>
+                    <div class="progress mb-2.5" style="height: 6px;">
+                        <div class="progress-bar rounded-pill {% if burnout_status.level == 'CRITICAL' %}bg-danger{% elif burnout_status.level == 'FATIGUE' %}bg-warning{% else %}bg-success{% endif %}"
+                             role="progressbar" style="width: {{ burnout_status.capacity_utilization_pct }}%"></div>
+                    </div>
+
+                    <p class="text-muted text-xs mb-0 lh-sm">
+                        {{ burnout_status.advice }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- 3. Upcoming Assessments Deadlines Strip -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+                    <h6 class="m-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="bi bi-calendar2-event text-primary"></i>
+                        <span>Upcoming Exams</span>
+                    </h6>
+                    <a href="{{ url_for('app.exams_index') }}" class="small text-decoration-none text-primary fw-semibold">All &rarr;</a>
+                </div>
+                <div class="card-body p-3">
+                    {% if exams %}
+                    <div class="vstack gap-2">
+                        {% for ex in exams %}
+                        <div class="p-2.5 rounded-3 bg-light border d-flex align-items-center justify-content-between">
+                            <div class="text-truncate me-2">
+                                <div class="fw-bold text-dark small text-truncate">{{ ex.title }}</div>
+                                <span class="text-muted text-xs font-monospace">{{ ex.exam_date[:10] }} &bull; {{ ex.subject_code }}</span>
+                            </div>
+                            <div class="text-end text-nowrap">
+                                <span class="badge bg-{{ ex.urgency_badge or 'primary' }} text-white text-xs rounded-pill px-2.5 py-1">
+                                    {{ ex.days_remaining }}d left
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-3 text-muted small">
+                        No upcoming exams scheduled.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 4. Student Capacity Profile Snippet -->
+            <div class="card border-0 shadow-sm rounded-3 bg-light">
+                <div class="card-body p-3">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h6 class="fw-bold text-dark mb-0 small">
+                            <i class="bi bi-sliders text-primary me-1"></i>Study Habit Profile
+                        </h6>
+                        <a href="{{ url_for('app.profile') }}" class="text-primary text-xs text-decoration-none fw-semibold">Edit &rarr;</a>
+                    </div>
+                    <div class="row g-2 text-xs text-muted">
+                        <div class="col-6">
+                            <span class="d-block">Daily Target:</span>
+                            <strong class="text-dark">{{ student.preferred_daily_hours or 3.0 }} hrs</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="d-block">Peak Study Time:</span>
+                            <strong class="text-dark">{{ student.preferred_timeslot or 'Evening' }}</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="d-block">Focus Block:</span>
+                            <strong class="text-dark">{{ student.session_duration_minutes or 45 }} mins</strong>
+                        </div>
+                        <div class="col-6">
+                            <span class="d-block">Max Limit:</span>
+                            <strong class="text-danger">{{ student.max_daily_capacity_hours or 6.0 }} hrs</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

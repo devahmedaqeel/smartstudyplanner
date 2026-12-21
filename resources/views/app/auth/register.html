@@ -1,0 +1,124 @@
+{% extends "layouts/app/auth.html" %}
+
+{% block title %}Create Student Account — {{ settings.title if settings and settings.title else 'Smart Study Planner' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7 col-md-10">
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden mb-4">
+            <div class="card-header bg-white text-center pt-4 pb-3 border-0">
+                <div class="student-brand-badge mx-auto shadow-sm">
+                    <i class="bi bi-person-plus-fill"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">Create Student Account</h3>
+                <p class="text-muted small mb-0">Set up your academic profile & personalized study capacity.</p>
+            </div>
+
+            <div class="card-body p-4 p-md-5 pt-2">
+                <form method="POST" action="{{ url_for('app.register') }}">
+                    <!-- Step 1: Account Credentials -->
+                    <div class="mb-4">
+                        <div class="text-primary fw-bold small text-uppercase mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-person-badge"></i>
+                            <span>1. Account Information</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" name="full_name" class="form-control" required
+                                       placeholder="e.g. Muhammad Usman" value="{{ form.full_name if form else '' }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Username <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted small">@</span>
+                                    <input type="text" name="username" class="form-control" required
+                                           placeholder="usman_06" value="{{ form.username if form else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold text-secondary">Student Email Address <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-muted"><i class="bi bi-envelope"></i></span>
+                                    <input type="email" name="email" class="form-control" required
+                                           placeholder="student@university.edu.pk" value="{{ form.email if form else '' }}">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Password <span class="text-danger">*</span></label>
+                                <input type="password" name="password" class="form-control" required
+                                       placeholder="Minimum 6 characters">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Confirm Password <span class="text-danger">*</span></label>
+                                <input type="password" name="confirm_password" class="form-control" required
+                                       placeholder="Re-enter password">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Academic Study Habits & Capacity Onboarding -->
+                    <div class="mb-4 pt-3 border-top">
+                        <div class="text-primary fw-bold small text-uppercase mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-sliders"></i>
+                            <span>2. Study Habits & Capacity Onboarding</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Peak Productivity Timeslot</label>
+                                <select name="preferred_timeslot" class="form-select bg-light">
+                                    <option value="Morning" {% if form and form.preferred_timeslot == 'Morning' %}selected{% endif %}>🌅 Morning (6 AM – 12 PM)</option>
+                                    <option value="Afternoon" {% if form and form.preferred_timeslot == 'Afternoon' %}selected{% endif %}>☀️ Afternoon (12 PM – 5 PM)</option>
+                                    <option value="Evening" {% if not form or form.preferred_timeslot == 'Evening' %}selected{% endif %}>🌇 Evening (5 PM – 9 PM)</option>
+                                    <option value="Night" {% if form and form.preferred_timeslot == 'Night' %}selected{% endif %}>🌙 Night (9 PM – 2 AM)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Daily Study Target</label>
+                                <select name="preferred_daily_hours" class="form-select bg-light">
+                                    <option value="2.0">2.0 Hours / Day</option>
+                                    <option value="3.0" selected>3.0 Hours / Day (Standard)</option>
+                                    <option value="4.0">4.0 Hours / Day (Intensive)</option>
+                                    <option value="5.0">5.0 Hours / Day (Exam Mode)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Focus Block Duration</label>
+                                <select name="session_duration_minutes" class="form-select bg-light">
+                                    <option value="30">30 Minutes (Short sprints)</option>
+                                    <option value="45" selected>45 Minutes (Recommended Pomodoro)</option>
+                                    <option value="60">60 Minutes (Standard block)</option>
+                                    <option value="90">90 Minutes (Deep focus)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-secondary">Max Daily Burnout Limit</label>
+                                <select name="max_daily_capacity_hours" class="form-select bg-light">
+                                    <option value="4.0">4.0 Hours Max</option>
+                                    <option value="6.0" selected>6.0 Hours Max (Safe ceiling)</option>
+                                    <option value="8.0">8.0 Hours Max</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="d-grid mb-3">
+                        <button class="btn btn-primary btn-lg py-2 fw-semibold shadow-sm" type="submit">
+                            <i class="bi bi-check-circle me-1"></i> Register & Open Planner
+                        </button>
+                    </div>
+
+                    <!-- Sign In Link -->
+                    <div class="text-center mt-3 pt-2 border-top">
+                        <span class="small text-muted">Already have a student account?</span>
+                        <a href="{{ url_for('app.login') }}" class="small fw-semibold text-primary text-decoration-none ms-1">
+                            Sign In Here &rarr;
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

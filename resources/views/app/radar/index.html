@@ -1,0 +1,300 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}AI Study Risk & Readiness Radar — Smart Study Planner{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Header Strip -->
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between my-4 gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <h1 class="h3 mb-0 text-gray-800 fw-bold">
+                    <i class="bi bi-shield-shaded text-primary me-2"></i>AI Study Risk &amp; Readiness Radar
+                </h1>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 small">
+                    <i class="bi bi-cpu me-1"></i>Offline Deterministic Engine
+                </span>
+            </div>
+            <p class="text-muted mb-0 small">
+                Proactive exam diagnostics computing multi-factor readiness scores, transparent risk factors, and adaptive recovery plans.
+            </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge {{ system_risk_status.badge }} fs-6 px-3 py-2 shadow-sm d-flex align-items-center gap-1">
+                <i class="bi {{ system_risk_status.icon }} me-1"></i>{{ system_risk_status.level }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Summary Metrics Strip -->
+    <div class="row g-3 mb-4">
+        <!-- Average Readiness -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-primary border-4 h-100 py-2">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-primary text-uppercase mb-1">
+                                Average Exam Readiness
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">
+                                {{ avg_readiness }}%
+                            </div>
+                            <div class="progress mt-2" style="height: 5px;">
+                                <div class="progress-bar {% if avg_readiness >= 75 %}bg-success{% elif avg_readiness >= 50 %}bg-warning{% else %}bg-danger{% endif %}"
+                                     role="progressbar" style="width: {{ avg_readiness }}%"></div>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="bg-primary-subtle text-primary p-3 rounded-circle">
+                                <i class="bi bi-speedometer2 fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- High Risk Count -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-danger border-4 h-100 py-2">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-danger text-uppercase mb-1">
+                                High Risk Exams
+                            </div>
+                            <div class="h5 mb-0 fw-bold {% if high_risk_count > 0 %}text-danger{% else %}text-gray-800{% endif %}">
+                                {{ high_risk_count }} <span class="fs-6 fw-normal text-muted">assessments</span>
+                            </div>
+                            <small class="text-muted">
+                                {% if high_risk_count > 0 %}Requires immediate recovery{% else %}Zero exams in danger zone{% endif %}
+                            </small>
+                        </div>
+                        <div class="col-auto">
+                            <div class="bg-danger-subtle text-danger p-3 rounded-circle">
+                                <i class="bi bi-shield-slash-fill fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medium Risk Count -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-warning border-4 h-100 py-2">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-warning text-uppercase mb-1">
+                                Moderate Risk Exams
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">
+                                {{ med_risk_count }} <span class="fs-6 fw-normal text-muted">assessments</span>
+                            </div>
+                            <small class="text-muted">Requires minor pace adjustment</small>
+                        </div>
+                        <div class="col-auto">
+                            <div class="bg-warning-subtle text-warning p-3 rounded-circle">
+                                <i class="bi bi-shield-exclamation fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Low Risk Count -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm border-start border-success border-4 h-100 py-2">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <div class="text-xs fw-bold text-success text-uppercase mb-1">
+                                Safe &amp; On Track
+                            </div>
+                            <div class="h5 mb-0 fw-bold text-gray-800">
+                                {{ low_risk_count }} <span class="fs-6 fw-normal text-muted">assessments</span>
+                            </div>
+                            <small class="text-muted">Readiness &ge; 75% target</small>
+                        </div>
+                        <div class="col-auto">
+                            <div class="bg-success-subtle text-success p-3 rounded-circle">
+                                <i class="bi bi-shield-check fs-4"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assessments Radar Cards Grid -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+            <h6 class="m-0 fw-bold text-dark">
+                <i class="bi bi-radar text-primary me-2"></i>Upcoming Exam Risk Evaluations
+            </h6>
+            <span class="badge bg-light text-muted border px-2.5 py-1">
+                {{ evaluated_count }} Evaluated Assessment(s)
+            </span>
+        </div>
+        <div class="card-body p-4">
+            {% if radar_cards %}
+            <div class="row g-4">
+                {% for item in radar_cards %}
+                {% set ex = item.exam %}
+                {% set ass = item.assessment %}
+                {% set plan = item.active_plan %}
+                <div class="col-lg-6">
+                    <div class="card h-100 border-0 shadow-sm border-start {{ ass.meta.border }} border-4">
+                        <div class="card-body p-4">
+                            <!-- Course Header & Badges -->
+                            <div class="d-flex align-items-start justify-content-between mb-3">
+                                <div class="d-flex align-items-center">
+                                    <div class="rounded-circle me-2" style="width: 12px; height: 12px; background-color: {{ ex.color_accent or '#4e73df' }};"></div>
+                                    <span class="badge bg-light text-dark border small fw-semibold">
+                                        {{ ex.subject_code }} — {{ ex.subject_name }}
+                                    </span>
+                                </div>
+                                <span class="badge {{ ass.meta.badge }} px-2.5 py-1 shadow-sm">
+                                    <i class="bi {{ ass.meta.icon }} me-1"></i>{{ ass.meta.label }}
+                                </span>
+                            </div>
+
+                            <!-- Exam Title & Countdown -->
+                            <h5 class="fw-bold text-dark mb-1">{{ ex.title }}</h5>
+                            <div class="d-flex align-items-center gap-3 text-muted small mb-3">
+                                <span><i class="bi bi-calendar-event me-1"></i>{{ ex.exam_date[:10] }}</span>
+                                <span class="fw-bold bg-{{ ex.urgency_badge or 'primary' }} text-white px-2 py-0.5 rounded-pill text-xs">
+                                    {{ ex.urgency_label or (ex.days_remaining ~ ' day(s) left') }}
+                                </span>
+                                <span>Target: <strong>{{ ex.target_score_percentage }}%</strong></span>
+                            </div>
+
+                            <!-- Readiness Score Progress Bar -->
+                            <div class="p-3 bg-light rounded-3 mb-3 border">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <span class="small fw-bold text-dark">AI Readiness Score</span>
+                                    <span class="fw-bold {{ ass.meta.text_color }} fs-5">{{ ass.readiness_score }}%</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar {{ ass.meta.badge }}" role="progressbar" style="width: {{ ass.readiness_score }}%"></div>
+                                </div>
+                                <div class="d-flex justify-content-between text-xs text-muted mt-1">
+                                    <span>Coverage: {{ ex.coverage_rate or 0 }}%</span>
+                                    <span>Velocity Deficit: {{ ass.velocity_deficit_hours }}h</span>
+                                    <span>Hard Topics: {{ ass.uncovered_hard_topics_count }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Explainability Factor Preview -->
+                            {% if ass.parsed_factors %}
+                            <div class="mb-3">
+                                <div class="text-xs fw-bold text-muted text-uppercase mb-1">Top Primary Risk Factor:</div>
+                                {% set top_f = ass.parsed_factors[0] %}
+                                <div class="small text-dark p-2 bg-white rounded border d-flex align-items-start gap-2">
+                                    {% if top_f is mapping %}
+                                        <i class="bi {{ top_f.icon or 'bi-info-circle' }} text-danger mt-0.5"></i>
+                                        <div>
+                                            <strong>{{ top_f.title }}:</strong> {{ top_f.message }}
+                                        </div>
+                                    {% else %}
+                                        <i class="bi bi-info-circle text-danger mt-0.5"></i>
+                                        <div>{{ top_f }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <!-- Recovery Plan Status Badge if active -->
+                            {% if plan and plan.plan_status == 'ACTIVE' %}
+                            <div class="alert alert-warning py-2 px-3 small d-flex align-items-center justify-content-between mb-3 rounded-2">
+                                <div>
+                                    <i class="bi bi-lightning-charge-fill me-1 text-warning"></i>
+                                    <strong>Active Recovery Plan Available</strong> (+{{ plan.daily_extra_hours_needed }}h/day)
+                                </div>
+                                <a href="{{ url_for('app.radar_plan_show', plan_id=plan.id) }}" class="btn btn-xs btn-warning fw-bold text-dark">
+                                    Review Plan
+                                </a>
+                            </div>
+                            {% elif plan and plan.plan_status == 'ADOPTED' %}
+                            <div class="alert alert-success py-2 px-3 small d-flex align-items-center mb-3 rounded-2">
+                                <i class="bi bi-check-circle-fill me-2 text-success"></i>
+                                <span>Recovery Plan Adopted into Calendar</span>
+                            </div>
+                            {% endif %}
+
+                            <!-- Card Action Buttons -->
+                            <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                                <a href="{{ url_for('app.radar_evaluate', exam_id=ex.id) }}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-arrow-repeat me-1"></i>Re-Evaluate
+                                </a>
+                                <div class="d-flex gap-2">
+                                    {% if ass.risk_level in ['HIGH', 'MEDIUM'] %}
+                                        {% if plan %}
+                                            <a href="{{ url_for('app.radar_plan_show', plan_id=plan.id) }}" class="btn btn-sm btn-outline-warning text-dark fw-semibold">
+                                                <i class="bi bi-life-preserver me-1"></i>View Plan
+                                            </a>
+                                        {% else %}
+                                            <a href="{{ url_for('app.radar_generate_recovery', exam_id=ex.id) }}" class="btn btn-sm btn-danger shadow-sm">
+                                                <i class="bi bi-life-preserver me-1"></i>Generate Recovery Plan
+                                            </a>
+                                        {% endif %}
+                                    {% endif %}
+                                    <a href="{{ url_for('app.radar_show', assessment_id=ass.id) }}" class="btn btn-sm btn-primary px-3 shadow-sm">
+                                        <i class="bi bi-graph-up me-1"></i>Diagnosis Details
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <div class="mb-3 text-muted">
+                    <i class="bi bi-calendar-x fs-1"></i>
+                </div>
+                <h6 class="fw-bold text-dark">No Scheduled Exams Found</h6>
+                <p class="text-muted small mb-4">
+                    The AI Risk Radar requires at least one scheduled assessment milestone to compute preparedness.
+                </p>
+                <a href="{{ url_for('app.exams_create') }}" class="btn btn-primary btn-sm px-3">
+                    <i class="bi bi-calendar-plus me-1"></i>Schedule an Assessment
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Educational Methodology Card -->
+    <div class="card border-0 shadow-sm bg-light mb-4">
+        <div class="card-body p-4">
+            <h6 class="fw-bold text-dark mb-2">
+                <i class="bi bi-lightbulb-fill text-warning me-2"></i>How the AI Risk Radar Evaluates Preparedness
+            </h6>
+            <div class="row g-3 small text-muted">
+                <div class="col-md-3">
+                    <strong class="text-dark d-block mb-1">1. Coverage Factor (50%)</strong>
+                    Measures syllabus chapter completion ratio weighted by hard/medium topic bottlenecks.
+                </div>
+                <div class="col-md-3">
+                    <strong class="text-dark d-block mb-1">2. Session Consistency (25%)</strong>
+                    Penalizes unfulfilled or missed study blocks, measuring actual study discipline.
+                </div>
+                <div class="col-md-3">
+                    <strong class="text-dark d-block mb-1">3. Topic Confidence (15%)</strong>
+                    Aggregates student self-assessed star ratings across covered syllabus topics.
+                </div>
+                <div class="col-md-3">
+                    <strong class="text-dark d-block mb-1">4. Workload Velocity (10%)</strong>
+                    Detects lead time deficits where material hours exceed available daily study capacity.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

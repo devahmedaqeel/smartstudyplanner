@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="Smart Study Planner Admin Portal - Authentication" />
+    <title>{% block title %}Admin Portal — Smart Study Planner{% endblock %}</title>
+
+    <!-- Offline Fonts -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/app/css/fonts.css') }}" />
+
+    <!-- Offline SB Admin Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/app/css/styles.css') }}" />
+
+    <!-- Offline Bootstrap Icons -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/app/css/bootstrap-icons.min.css') }}" />
+
+    <style>
+        body.admin-auth-body {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            min-height: 100vh;
+        }
+        #layoutAuthentication {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        #layoutAuthentication_content {
+            flex: 1 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #layoutAuthentication_content > main {
+            width: 100%;
+            padding: 2.5rem 0;
+        }
+        .auth-brand-badge {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: rgba(13, 110, 253, 0.15);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #0d6efd;
+            margin-bottom: 0.75rem;
+        }
+    </style>
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="admin-auth-body">
+    <div id="layoutAuthentication">
+        <div id="layoutAuthentication_content">
+            <main>
+                <div class="container">
+                    <!-- Flashed Notifications -->
+                    <div class="row justify-content-center">
+                        <div class="col-lg-5">
+                            {% with messages = get_flashed_messages(with_categories=true) %}
+                                {% if messages %}
+                                    {% for category, message in messages %}
+                                        <div class="alert alert-{{ category if category in ['success', 'danger', 'warning', 'info'] else 'primary' }} alert-dismissible fade show shadow-sm border-0" role="alert">
+                                            <div class="d-flex align-items-center gap-2">
+                                                {% if category == 'success' %}
+                                                    <i class="bi bi-check-circle-fill fs-5 text-success"></i>
+                                                {% elif category == 'danger' %}
+                                                    <i class="bi bi-exclamation-triangle-fill fs-5 text-danger"></i>
+                                                {% elif category == 'warning' %}
+                                                    <i class="bi bi-exclamation-circle-fill fs-5 text-warning"></i>
+                                                {% else %}
+                                                    <i class="bi bi-info-circle-fill fs-5 text-primary"></i>
+                                                {% endif %}
+                                                <div>{{ message }}</div>
+                                            </div>
+                                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                        </div>
+                                    {% endfor %}
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+                    </div>
+
+                    <!-- Main Auth Content (Login Form, etc.) -->
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+        <div id="layoutAuthentication_footer">
+            <footer class="py-4 bg-transparent mt-auto border-top border-secondary border-opacity-25">
+                <div class="container-fluid px-4">
+                    <div class="d-flex flex-column flex-md-row align-items-center justify-content-between small text-light text-opacity-75">
+                        <div>&copy; 2026 Smart Study Planner &bull; Final Year Project (FYP)</div>
+                        <div class="d-flex gap-3">
+                            <span class="text-secondary">Software Engineering &bull; UoK AJK</span>
+                            <a class="text-light text-decoration-none" href="{{ url_for('landing.home') }}"><i class="bi bi-arrow-left me-1"></i> Back to Home</a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Offline Bootstrap 5 JS Bundle -->
+    <script src="{{ url_for('static', filename='themes/app/js/bootstrap.bundle.min.js') }}"></script>
+    <!-- Offline SB Admin JS -->
+    <script src="{{ url_for('static', filename='themes/app/js/scripts.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,174 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Schedule Assessment — {{ settings.title }}{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}" class="text-decoration-none">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('app.exams_index') }}" class="text-decoration-none">Exams & Assessments</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Schedule Assessment</li>
+        </ol>
+    </nav>
+    <h1 class="h3 fw-bold mb-1 text-dark">Schedule Assessment Milestone</h1>
+    <p class="text-secondary small mb-0">Record formal Midterm, Final, or Quiz assessments with course weightages and target scores.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Form Card -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 bg-white">
+            <div class="card-header bg-white border-bottom border-light-subtle py-3 px-4">
+                <h5 class="card-title fw-bold mb-0 text-dark">Assessment Specifications</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('app.exams_create') }}">
+                    <!-- Row 1: Subject and Type -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label for="subject_id" class="form-label small fw-semibold text-secondary">
+                                Academic Course / Subject <span class="text-danger">*</span>
+                            </label>
+                            <select name="subject_id" id="subject_id" class="form-select rounded-3 shadow-none" required>
+                                <option value="" disabled {% if not form_data.subject_id %}selected{% endif %}>Select Enrolled Course...</option>
+                                {% for subj in subjects %}
+                                <option value="{{ subj.id }}" {% if form_data.subject_id|string == subj.id|string %}selected{% endif %}>
+                                    {{ subj.name }} {% if subj.code %}({{ subj.code }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label for="exam_type" class="form-label small fw-semibold text-secondary">
+                                Assessment Category <span class="text-danger">*</span>
+                            </label>
+                            <select name="exam_type" id="exam_type" class="form-select rounded-3 shadow-none" required>
+                                {% for et in exam_types %}
+                                <option value="{{ et }}" {% if (form_data.exam_type and form_data.exam_type == et) or (not form_data.exam_type and et == 'FINAL') %}selected{% endif %}>
+                                    {{ exam_type_map[et].label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Title -->
+                    <div class="mb-3">
+                        <label for="title" class="form-label small fw-semibold text-secondary">
+                            Assessment Title <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" name="title" id="title" class="form-control rounded-3 shadow-none" 
+                               placeholder="e.g. Midterm Examination — Chapters 1 to 5" 
+                               value="{{ form_data.title or '' }}" required maxlength="120">
+                    </div>
+
+                    <!-- Row 3: Exam Date & Time -->
+                    <div class="mb-3">
+                        <label for="exam_date" class="form-label small fw-semibold text-secondary">
+                            Scheduled Date & Time <span class="text-danger">*</span>
+                        </label>
+                        <input type="datetime-local" name="exam_date" id="exam_date" class="form-control rounded-3 shadow-none" 
+                               value="{{ form_data.exam_date or '' }}" required>
+                        <div class="form-text small">Used to compute the real-time countdown clock and AI Study Risk Radar urgency score.</div>
+                    </div>
+
+                    <!-- Row 4: Weightage & Target Score -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="weightage_in_course" class="form-label small fw-semibold text-secondary">
+                                Course Grade Weightage (%) <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="number" name="weightage_in_course" id="weightage_in_course" 
+                                       class="form-control rounded-start-3 shadow-none" 
+                                       value="{{ form_data.weightage_in_course or 40.0 }}" min="1.0" max="100.0" step="0.5" required>
+                                <span class="input-group-text rounded-end-3 bg-light text-secondary">% of final grade</span>
+                            </div>
+                            <div class="form-text small">Typical Finals carry 30%–50%; Midterms carry 20%–30%.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="target_score_percentage" class="form-label small fw-semibold text-secondary">
+                                Target Score Goal (%) <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <input type="number" name="target_score_percentage" id="target_score_percentage" 
+                                       class="form-control rounded-start-3 shadow-none" 
+                                       value="{{ form_data.target_score_percentage or 85.0 }}" min="1.0" max="100.0" step="0.5" required>
+                                <span class="input-group-text rounded-end-3 bg-light text-secondary">% target score</span>
+                            </div>
+                            <div class="form-text small">Target score aligns with your semester grade objectives.</div>
+                        </div>
+                    </div>
+
+                    <!-- Row 5: Link Existing Topics (Optional) -->
+                    {% if unlinked_topics %}
+                    <hr class="text-light-subtle my-4">
+                    <h6 class="fw-bold text-dark mb-2 d-flex align-items-center gap-2">
+                        <i class="bi bi-link-45deg text-primary fs-5"></i> Link Syllabus Topics / Chapters <span class="text-muted fw-normal small">(Optional)</span>
+                    </h6>
+                    <p class="text-secondary small mb-3">Check the chapters included in this exam's syllabus to track coverage:</p>
+
+                    <div class="border rounded-3 p-3 bg-light-subtle mb-4" style="max-height: 220px; overflow-y: auto;">
+                        <div class="row g-2">
+                            {% for top in unlinked_topics %}
+                            <div class="col-md-6">
+                                <label class="form-check d-flex align-items-center gap-2 p-2 rounded bg-white border border-light-subtle mb-0 cursor-pointer">
+                                    <input type="checkbox" name="topic_ids" value="{{ top.id }}" class="form-check-input mt-0">
+                                    <span class="small fw-semibold text-dark text-truncate">{{ top.title }}</span>
+                                    <span class="badge {% if top.difficulty == 'HARD' %}bg-danger-subtle text-danger{% elif top.difficulty == 'MEDIUM' %}bg-warning-subtle text-warning{% else %}bg-success-subtle text-success{% endif %} rounded-pill ms-auto" style="font-size: 0.65rem;">
+                                        {{ top.difficulty }}
+                                    </span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Form Actions -->
+                    <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top border-light-subtle">
+                        <a href="{{ url_for('app.exams_index') }}" class="btn btn-light rounded-pill px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm">
+                            <i class="bi bi-calendar-check-fill me-1"></i> Schedule Assessment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Guidance -->
+    <div class="col-lg-4">
+        <!-- AI Risk Radar Relevance -->
+        <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-3 text-primary">
+                    <i class="bi bi-radar fs-4"></i>
+                    <h6 class="fw-bold mb-0">Role in AI Risk Radar</h6>
+                </div>
+                <p class="small text-secondary mb-3">
+                    Exams represent the core evaluation anchors of the <strong>AI Study Risk & Readiness Radar</strong>:
+                </p>
+                <ul class="list-unstyled small text-secondary d-flex flex-column gap-2 mb-0">
+                    <li class="d-flex align-items-start gap-2">
+                        <i class="bi bi-check2 text-success mt-1"></i>
+                        <span><strong>Weightage Stakes:</strong> Higher weightage assessments (e.g. 40%+ Finals) amplify the risk penalty if syllabus coverage lags.</span>
+                    </li>
+                    <li class="d-flex align-items-start gap-2">
+                        <i class="bi bi-check2 text-success mt-1"></i>
+                        <span><strong>Target Score:</strong> Ambitious target scores require higher mastery confidence across hard syllabus topics.</span>
+                    </li>
+                    <li class="d-flex align-items-start gap-2">
+                        <i class="bi bi-check2 text-success mt-1"></i>
+                        <span><strong>Time Velocity:</strong> As countdown days decrease, the system calculates hours needed per day to achieve readiness.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,236 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Radar Diagnosis — {{ assessment.exam_title }}{% endblock %}
+
+{% block head_extra %}
+<style>
+@media print {
+    .sb-topnav, #layoutSidenav_nav, .breadcrumb, .d-print-none, footer, .btn {
+        display: none !important;
+    }
+    #layoutSidenav_content {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+    body {
+        background: #fff !important;
+        color: #000 !important;
+    }
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Official Academic Printable Header (Visible Only When Printing) -->
+    <div class="d-none d-print-block mb-4 text-center border-bottom pb-3">
+        <h4 class="fw-bold mb-1">UNIVERSITY OF KOTLI AZAD JAMMU AND KASHMIR</h4>
+        <h6 class="text-secondary mb-1">Department of Software Engineering &bull; Final Year Project (FYP 2026)</h6>
+        <h5 class="text-primary fw-bold mt-2 mb-0">AI STUDY RISK &amp; READINESS RADAR — OFFICIAL EVALUATION REPORT</h5>
+        <div class="small text-muted mt-2">
+            Assessment Date: <strong>{{ assessment.assessment_date }}</strong> &bull;
+            Exam Milestone: <strong>{{ assessment.exam_title }} ({{ exam.subject_code if exam else '' }})</strong>
+        </div>
+    </div>
+
+    <!-- Breadcrumb & Header -->
+    <div class="my-4 d-print-none">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('app.radar_index') }}">AI Risk Radar</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Diagnosis</li>
+            </ol>
+        </nav>
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div>
+                <h1 class="h3 mb-1 text-gray-800 fw-bold">
+                    <i class="bi bi-graph-up-arrow text-primary me-2"></i>Radar Diagnosis: {{ assessment.exam_title }}
+                </h1>
+                <p class="text-muted mb-0 small">
+                    Deep multi-factor risk breakdown and explainable causal attribution computed on {{ assessment.assessment_date }}.
+                </p>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="btn btn-outline-dark btn-sm px-3 shadow-sm fw-semibold" onclick="window.print();">
+                    <i class="bi bi-printer me-1"></i>Print Report / PDF
+                </button>
+                <a href="{{ url_for('app.radar_evaluate', exam_id=assessment.exam_id) }}" class="btn btn-outline-secondary btn-sm px-3 shadow-sm">
+                    <i class="bi bi-arrow-repeat me-1"></i>Re-Evaluate Now
+                </a>
+                {% if active_plan %}
+                    <a href="{{ url_for('app.radar_plan_show', plan_id=active_plan.id) }}" class="btn btn-warning btn-sm text-dark fw-bold px-3 shadow-sm">
+                        <i class="bi bi-life-preserver me-1"></i>View Recovery Plan
+                    </a>
+                {% elif assessment.risk_level in ['HIGH', 'MEDIUM'] %}
+                    <a href="{{ url_for('app.radar_generate_recovery', exam_id=assessment.exam_id) }}" class="btn btn-danger btn-sm px-3 shadow-sm">
+                        <i class="bi bi-life-preserver me-1"></i>Generate Recovery Plan
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Score & Status Banner -->
+    <div class="card border-0 shadow-sm mb-4 border-start {{ assessment.meta.border }} border-4">
+        <div class="card-body p-4">
+            <div class="row align-items-center">
+                <!-- Circular Score Indicator Column -->
+                <div class="col-lg-3 col-md-4 text-center border-end-md py-3">
+                    <div class="d-inline-flex flex-column align-items-center justify-content-center p-4 rounded-circle border border-4 {{ assessment.meta.border }} bg-white shadow-sm" style="width: 140px; height: 140px;">
+                        <span class="fs-2 fw-bold {{ assessment.meta.text_color }} lh-1">{{ assessment.readiness_score }}%</span>
+                        <span class="text-xs text-muted text-uppercase mt-1 fw-bold">Readiness</span>
+                    </div>
+                    <div class="mt-3">
+                        <span class="badge {{ assessment.meta.badge }} fs-6 px-3 py-1 shadow-sm">
+                            <i class="bi {{ assessment.meta.icon }} me-1"></i>{{ assessment.meta.label }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Diagnosis Summary Column -->
+                <div class="col-lg-9 col-md-8 ps-lg-4 pt-3 pt-md-0">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="rounded-circle" style="width: 12px; height: 12px; background-color: {{ assessment.color_accent or '#4e73df' }};"></div>
+                        <span class="badge bg-light text-dark border small fw-semibold">
+                            {{ assessment.subject_code }} — {{ assessment.subject_name }}
+                        </span>
+                        <span class="text-muted small">Target: <strong>{{ assessment.target_score_percentage }}%</strong></span>
+                    </div>
+                    <h3 class="fw-bold text-dark mb-2">{{ assessment.exam_title }}</h3>
+                    <p class="text-muted mb-3">
+                        {{ assessment.meta.description }}
+                    </p>
+
+                    <!-- 4 Factors Breakdown Grid -->
+                    <div class="row g-2 pt-2 border-top">
+                        <div class="col-sm-3 col-6">
+                            <div class="p-2 bg-light rounded text-center">
+                                <span class="text-xs text-muted d-block">Velocity Deficit</span>
+                                <strong class="{% if assessment.velocity_deficit_hours > 0 %}text-danger{% else %}text-success{% endif %}">
+                                    {{ assessment.velocity_deficit_hours }} hrs
+                                </strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-3 col-6">
+                            <div class="p-2 bg-light rounded text-center">
+                                <span class="text-xs text-muted d-block">Pending Hard Topics</span>
+                                <strong class="{% if assessment.uncovered_hard_topics_count > 0 %}text-danger{% else %}text-success{% endif %}">
+                                    {{ assessment.uncovered_hard_topics_count }} chapter(s)
+                                </strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-3 col-6">
+                            <div class="p-2 bg-light rounded text-center">
+                                <span class="text-xs text-muted d-block">Avg Confidence</span>
+                                <strong class="text-dark">{{ assessment.confidence_average }}/5 Stars</strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-3 col-6">
+                            <div class="p-2 bg-light rounded text-center">
+                                <span class="text-xs text-muted d-block">Days Remaining</span>
+                                <strong class="text-dark">{{ exam.days_remaining }} days</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section: Explainability ("Why is this at Risk?") -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
+            <h6 class="m-0 fw-bold text-dark">
+                <i class="bi bi-question-circle text-primary me-2"></i>Explainable AI Analysis — Root Causes
+            </h6>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle small px-2 py-1">
+                Zero Black-Box Scoring
+            </span>
+        </div>
+        <div class="card-body p-4">
+            <p class="text-muted small mb-3">
+                The AI Study Risk Radar analyzes multiple behavioral dimensions to explain the exact causal factors impacting your preparation:
+            </p>
+
+            {% if assessment.parsed_factors %}
+            <div class="row g-3">
+                {% for factor in assessment.parsed_factors %}
+                <div class="col-md-6">
+                    {% if factor is mapping %}
+                    <div class="card h-100 border-0 shadow-sm border-start {% if factor.severity == 'DANGER' %}border-danger{% elif factor.severity == 'WARNING' %}border-warning{% else %}border-success{% endif %} border-3 bg-light">
+                        <div class="card-body p-3">
+                            <div class="d-flex align-items-start gap-3">
+                                <div class="{% if factor.severity == 'DANGER' %}text-danger{% elif factor.severity == 'WARNING' %}text-warning{% else %}text-success{% endif %} fs-4">
+                                    <i class="bi {{ factor.icon or 'bi-info-circle' }}"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-dark mb-1">{{ factor.title }}</div>
+                                    <div class="text-muted small">{{ factor.message }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="card h-100 border-0 shadow-sm bg-light">
+                        <div class="card-body p-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-info-circle-fill text-primary"></i>
+                            <span class="text-dark small">{{ factor }}</span>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="alert alert-info border-0 mb-0">
+                <i class="bi bi-info-circle me-2"></i>No negative risk factors detected. You are currently tracking smoothly towards exam day.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section: Recovery Action Card -->
+    {% if active_plan %}
+    <div class="card border-0 shadow-sm mb-4 border-start border-warning border-4">
+        <div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div>
+                <span class="badge bg-warning text-dark text-uppercase small mb-1 fw-bold">Active Recovery Strategy</span>
+                <h5 class="fw-bold text-dark mb-1">Adaptive Catch-Up Roadmap Available</h5>
+                <p class="text-muted small mb-0">{{ active_plan.strategy_summary }}</p>
+            </div>
+            <a href="{{ url_for('app.radar_plan_show', plan_id=active_plan.id) }}" class="btn btn-warning text-dark fw-bold px-4 shadow-sm text-nowrap">
+                <i class="bi bi-life-preserver me-1"></i>Open Recovery Plan
+            </a>
+        </div>
+    </div>
+    {% elif assessment.risk_level in ['HIGH', 'MEDIUM'] %}
+    <div class="card border-0 shadow-sm mb-4 border-start border-danger border-4 bg-danger-subtle">
+        <div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div>
+                <span class="badge bg-danger text-uppercase small mb-1">Intervention Recommended</span>
+                <h5 class="fw-bold text-dark mb-1">Generate a 1-Click Recovery Plan</h5>
+                <p class="text-muted small mb-0">
+                    The radar can automatically triage your remaining topics, calculate daily catch-up hours, and inject scheduled review blocks directly into your calendar.
+                </p>
+            </div>
+            <a href="{{ url_for('app.radar_generate_recovery', exam_id=assessment.exam_id) }}" class="btn btn-danger px-4 shadow-sm text-nowrap fw-bold">
+                <i class="bi bi-magic me-1"></i>Generate Recovery Plan
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Back Action -->
+    <div class="mb-5">
+        <a href="{{ url_for('app.radar_index') }}" class="btn btn-light border text-muted">
+            <i class="bi bi-arrow-left me-1"></i>Back to Radar Overview
+        </a>
+    </div>
+</div>
+{% endblock %}

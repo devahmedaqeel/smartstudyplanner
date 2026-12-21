@@ -1,0 +1,171 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Study Habits & Profile — {{ settings.title if settings and settings.title else 'Smart Study Planner' }}{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+    <div>
+        <h1 class="h3 mb-0 text-gray-800 fw-bold">Study Habits & Profile Settings</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}" class="text-decoration-none">Student</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Profile & Capacity</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="mt-3 mt-md-0">
+        <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">
+            <i class="bi bi-person-badge text-primary me-1"></i> @{{ student.username }}
+        </span>
+    </div>
+</div>
+
+<!-- Main Row (Using col-md-12 as required) -->
+<div class="row g-4">
+    <!-- Card 1: Academic Study Capacity & Personal Information -->
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0 rounded-3 mb-4">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-sliders text-primary"></i>
+                    <span>Academic Study Habits & Daily Capacity</span>
+                </div>
+                <small class="text-muted">Directly drives calendar & AI Risk Radar</small>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('app.profile') }}">
+                    <input type="hidden" name="action" value="update_profile">
+
+                    <div class="row g-3">
+                        <!-- Full Name -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-secondary small">Full Name <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-person"></i></span>
+                                <input type="text" name="full_name" class="form-control" required
+                                       value="{{ student.full_name }}">
+                            </div>
+                        </div>
+
+                        <!-- Email Address -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-secondary small">Email Address <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-envelope"></i></span>
+                                <input type="email" name="email" class="form-control" required
+                                       value="{{ student.email }}">
+                            </div>
+                        </div>
+
+                        <!-- Username (Readonly) -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-secondary small">Username (Account Identifier)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted">@</span>
+                                <input type="text" class="form-control bg-light text-muted" value="{{ student.username }}" readonly disabled>
+                            </div>
+                            <div class="form-text small">Student username cannot be changed.</div>
+                        </div>
+
+                        <!-- Preferred Timeslot -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-secondary small">Peak Focus Timeslot</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-sun"></i></span>
+                                <select name="preferred_timeslot" class="form-select">
+                                    <option value="Morning" {% if student.preferred_timeslot == 'Morning' %}selected{% endif %}>🌅 Morning (6:00 AM – 12:00 PM)</option>
+                                    <option value="Afternoon" {% if student.preferred_timeslot == 'Afternoon' %}selected{% endif %}>☀️ Afternoon (12:00 PM – 5:00 PM)</option>
+                                    <option value="Evening" {% if student.preferred_timeslot == 'Evening' %}selected{% endif %}>🌇 Evening (5:00 PM – 9:00 PM)</option>
+                                    <option value="Night" {% if student.preferred_timeslot == 'Night' %}selected{% endif %}>🌙 Night (9:00 PM – 2:00 AM)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Preferred Daily Hours -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-secondary small">Daily Study Target (Hours)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-clock"></i></span>
+                                <input type="number" step="0.5" min="1.0" max="14.0" name="preferred_daily_hours" class="form-control"
+                                       value="{{ student.preferred_daily_hours or 3.0 }}" required>
+                            </div>
+                            <div class="form-text small">Target daily revision commitment.</div>
+                        </div>
+
+                        <!-- Focus Session Duration -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-secondary small">Session Duration (Minutes)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-stopwatch"></i></span>
+                                <select name="session_duration_minutes" class="form-select">
+                                    <option value="30" {% if student.session_duration_minutes == 30 %}selected{% endif %}>30 Minutes</option>
+                                    <option value="45" {% if student.session_duration_minutes == 45 %}selected{% endif %}>45 Minutes (Recommended)</option>
+                                    <option value="60" {% if student.session_duration_minutes == 60 %}selected{% endif %}>60 Minutes</option>
+                                    <option value="90" {% if student.session_duration_minutes == 90 %}selected{% endif %}>90 Minutes (Deep focus)</option>
+                                </select>
+                            </div>
+                            <div class="form-text small">Length of individual study blocks.</div>
+                        </div>
+
+                        <!-- Max Daily Capacity Hours -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-secondary small">Max Burnout Ceiling (Hours)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-shield-check"></i></span>
+                                <input type="number" step="0.5" min="2.0" max="16.0" name="max_daily_capacity_hours" class="form-control"
+                                       value="{{ student.max_daily_capacity_hours or 6.0 }}" required>
+                            </div>
+                            <div class="form-text small">Safety limit to prevent burnout.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <i class="bi bi-check-lg me-1"></i> Save Study Preferences
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2: Password Security & Credentials -->
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0 rounded-3 mb-4">
+            <div class="card-header bg-white border-bottom py-3">
+                <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-key text-warning"></i>
+                    <span>Account Security & Password</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('app.profile') }}">
+                    <input type="hidden" name="action" value="change_password">
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-secondary small">Current Password <span class="text-danger">*</span></label>
+                            <input type="password" name="current_password" class="form-control" required placeholder="Enter current password">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-secondary small">New Password <span class="text-danger">*</span></label>
+                            <input type="password" name="new_password" class="form-control" required placeholder="Min. 6 characters">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-secondary small">Confirm New Password <span class="text-danger">*</span></label>
+                            <input type="password" name="confirm_password" class="form-control" required placeholder="Re-enter new password">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+                        <button type="submit" class="btn btn-warning px-4 shadow-sm text-dark">
+                            <i class="bi bi-shield-lock me-1"></i> Update Password
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

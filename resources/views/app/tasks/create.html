@@ -1,0 +1,234 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Add Syllabus Topic — {{ settings.title }}{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1 small">
+            <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}" class="text-decoration-none">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('app.tasks_index') }}" class="text-decoration-none">Tasks & Syllabus</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Add Topic</li>
+        </ol>
+    </nav>
+    <h1 class="h3 fw-bold mb-1 text-dark">Add Syllabus Topic / Study Task</h1>
+    <p class="text-secondary small mb-0">Decompose your course syllabus into granular learning units and assign cognitive parameters.</p>
+</div>
+
+<div class="row g-4">
+    <!-- Topic Form -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 bg-white">
+            <div class="card-header bg-white border-bottom border-light-subtle py-3 px-4">
+                <h5 class="card-title fw-bold mb-0 text-dark">Topic Specifications</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('app.tasks_create') }}">
+                    <!-- Row 1: Subject and Exam Association -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label for="subject_id" class="form-label small fw-semibold text-secondary">
+                                Academic Course / Subject <span class="text-danger">*</span>
+                            </label>
+                            <select name="subject_id" id="subject_id" class="form-select rounded-3 shadow-none" required>
+                                <option value="" disabled {% if not form_data.subject_id %}selected{% endif %}>Select Enrolled Course...</option>
+                                {% for subj in subjects %}
+                                <option value="{{ subj.id }}" {% if form_data.subject_id|string == subj.id|string %}selected{% endif %}>
+                                    {{ subj.name }} {% if subj.code %}({{ subj.code }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label for="exam_id" class="form-label small fw-semibold text-secondary">
+                                Linked Assessment / Exam <span class="text-muted fw-normal">(Optional)</span>
+                            </label>
+                            <select name="exam_id" id="exam_id" class="form-select rounded-3 shadow-none">
+                                <option value="">None (Independent Topic)</option>
+                                {% for exam in exams %}
+                                <option value="{{ exam.id }}" {% if form_data.exam_id|string == exam.id|string %}selected{% endif %}>
+                                    {{ exam.title }} ({{ exam.exam_date[:10] }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Title -->
+                    <div class="mb-3">
+                        <label for="title" class="form-label small fw-semibold text-secondary">
+                            Topic / Chapter Title <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" name="title" id="title" class="form-control rounded-3 shadow-none" 
+                               placeholder="e.g. Chapter 4: Dynamic Programming & Memoization" 
+                               value="{{ form_data.title or '' }}" required maxlength="150">
+                    </div>
+
+                    <!-- Row 3: Description -->
+                    <div class="mb-3">
+                        <label for="description" class="form-label small fw-semibold text-secondary">
+                            Sub-topics, Notes or Key Concepts <span class="text-muted fw-normal">(Optional)</span>
+                        </label>
+                        <textarea name="description" id="description" class="form-control rounded-3 shadow-none" rows="3" 
+                                  placeholder="List key formulas, book chapter sections, or specific practice problems to cover...">{{ form_data.description or '' }}</textarea>
+                    </div>
+
+                    <!-- Row 4: Deadline & Estimated Duration -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="deadline" class="form-label small fw-semibold text-secondary">
+                                Target Completion Deadline
+                            </label>
+                            <input type="datetime-local" name="deadline" id="deadline" class="form-control rounded-3 shadow-none" 
+                                   value="{{ form_data.deadline or '' }}">
+                            <div class="form-text small">Leave blank to default to 14 days from today.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="estimated_duration_minutes" class="form-label small fw-semibold text-secondary">
+                                Estimated Study Time (Minutes)
+                            </label>
+                            <div class="input-group">
+                                <input type="number" name="estimated_duration_minutes" id="estimated_duration_minutes" 
+                                       class="form-control rounded-start-3 shadow-none" 
+                                       value="{{ form_data.estimated_duration_minutes or 60 }}" min="5" max="720" step="5">
+                                <span class="input-group-text rounded-end-3 bg-light text-secondary">mins</span>
+                            </div>
+                            <div class="form-text small">Typical focus block is 45–90 minutes.</div>
+                        </div>
+                    </div>
+
+                    <hr class="text-light-subtle my-4">
+
+                    <!-- Section: Cognitive Parameters -->
+                    <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                        <i class="bi bi-cpu text-primary"></i> Cognitive & Prioritization Parameters
+                    </h6>
+
+                    <div class="row g-3 mb-4">
+                        <!-- Difficulty -->
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Difficulty Level</label>
+                            <div class="d-flex flex-column gap-2">
+                                {% for diff in difficulty_choices %}
+                                {% set info = difficulty_map.get(diff) %}
+                                <label class="border rounded-3 p-2 d-flex align-items-center gap-2 cursor-pointer bg-light-subtle">
+                                    <input type="radio" name="difficulty" value="{{ diff }}" class="form-check-input mt-0"
+                                           {% if form_data.difficulty == diff or (not form_data.difficulty and diff == 'MEDIUM') %}checked{% endif %}>
+                                    <span class="badge bg-{{ info.badge }}-subtle text-{{ info.badge }} border border-{{ info.badge }}-subtle rounded-pill px-2 py-0">
+                                        <i class="bi {{ info.icon }} me-1"></i>{{ info.label }}
+                                    </span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Priority -->
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Priority Level</label>
+                            <div class="d-flex flex-column gap-2">
+                                {% for prio in priority_choices %}
+                                {% set info = priority_map.get(prio) %}
+                                <label class="border rounded-3 p-2 d-flex align-items-center gap-2 cursor-pointer bg-light-subtle">
+                                    <input type="radio" name="priority" value="{{ prio }}" class="form-check-input mt-0"
+                                           {% if form_data.priority == prio or (not form_data.priority and prio == 'MEDIUM') %}checked{% endif %}>
+                                    <span class="badge bg-{{ info.badge }}-subtle text-{{ info.badge }} border border-{{ info.badge }}-subtle rounded-pill px-2 py-0">
+                                        {{ info.label }}
+                                    </span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Prior Knowledge -->
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold text-secondary">Prior Knowledge</label>
+                            <div class="d-flex flex-column gap-2">
+                                {% for know in knowledge_choices %}
+                                {% set info = knowledge_map.get(know) %}
+                                <label class="border rounded-3 p-2 d-flex align-items-center gap-2 cursor-pointer bg-light-subtle">
+                                    <input type="radio" name="prior_knowledge" value="{{ know }}" class="form-check-input mt-0"
+                                           {% if form_data.prior_knowledge == know or (not form_data.prior_knowledge and know == 'BASIC') %}checked{% endif %}>
+                                    <span class="small fw-semibold text-dark">{{ info.label }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Initial Confidence Level -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-secondary d-block">
+                            Initial Self-Confidence Rating (1 to 5 Stars)
+                        </label>
+                        <div class="d-flex align-items-center gap-3">
+                            <select name="confidence_rating" id="confidence_rating" class="form-select rounded-3 shadow-none" style="max-width: 200px;">
+                                <option value="0" {% if form_data.confidence_rating|string == '0' %}selected{% endif %}>0 - Not Assessed Yet</option>
+                                <option value="1" {% if form_data.confidence_rating|string == '1' %}selected{% endif %}>⭐ 1 - Very Low</option>
+                                <option value="2" {% if form_data.confidence_rating|string == '2' %}selected{% endif %}>⭐⭐ 2 - Low</option>
+                                <option value="3" {% if form_data.confidence_rating|string == '3' or not form_data.confidence_rating %}selected{% endif %}>⭐⭐⭐ 3 - Moderate</option>
+                                <option value="4" {% if form_data.confidence_rating|string == '4' %}selected{% endif %}>⭐⭐⭐⭐ 4 - Confident</option>
+                                <option value="5" {% if form_data.confidence_rating|string == '5' %}selected{% endif %}>⭐⭐⭐⭐⭐ 5 - Mastered</option>
+                            </select>
+                            <span class="text-muted small">This directly feeds into the AI Study Risk Radar.</span>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top border-light-subtle">
+                        <a href="{{ url_for('app.tasks_index') }}" class="btn btn-light rounded-pill px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm">
+                            <i class="bi bi-check-circle-fill me-1"></i> Save Syllabus Topic
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Tips & Guidance -->
+    <div class="col-lg-4">
+        <!-- AI Risk Radar Relevance -->
+        <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-3 text-primary">
+                    <i class="bi bi-radar fs-4"></i>
+                    <h6 class="fw-bold mb-0">AI Radar Impact</h6>
+                </div>
+                <p class="small text-secondary mb-3">
+                    Each syllabus topic feeds into your <strong>Exam Readiness Score</strong>:
+                </p>
+                <ul class="list-unstyled small text-secondary d-flex flex-column gap-2 mb-0">
+                    <li class="d-flex align-items-start gap-2">
+                        <i class="bi bi-check2 text-success mt-1"></i>
+                        <span><strong>Hard Topics:</strong> Carrying high cognitive weight, uncompleted hard topics increase Exam Risk level.</span>
+                    </li>
+                    <li class="d-flex align-items-start gap-2">
+                        <i class="bi bi-check2 text-success mt-1"></i>
+                        <span><strong>Confidence:</strong> Low self-ratings (1–2 stars) lower your readiness calculation and trigger AI recommendations.</span>
+                    </li>
+                    <li class="d-flex align-items-start gap-2">
+                        <i class="bi bi-check2 text-success mt-1"></i>
+                        <span><strong>Spaced Repetition:</strong> Regularly revising topics improves your readiness velocity.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Quick Best Practice Card -->
+        <div class="card border-0 shadow-sm rounded-4 bg-light-subtle">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-2 mb-2 text-dark">
+                    <i class="bi bi-lightbulb text-warning fs-5"></i>
+                    <h6 class="fw-bold mb-0">Best Practice</h6>
+                </div>
+                <p class="small text-muted mb-0">
+                    Break large modules into 45–60 minute bite-sized topics. This prevents cognitive fatigue and makes study scheduling realistic.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

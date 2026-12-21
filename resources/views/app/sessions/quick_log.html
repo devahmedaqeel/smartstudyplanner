@@ -1,0 +1,215 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}Quick Log Study Session — Smart Study Planner{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <!-- Breadcrumb & Header -->
+    <div class="my-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb small mb-2">
+                <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('app.sessions_index') }}">Study Sessions</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Quick Log</li>
+            </ol>
+        </nav>
+        <h1 class="h3 mb-1 text-gray-800 fw-bold">
+            <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Quick Log Study Session
+        </h1>
+        <p class="text-muted mb-0 small">
+            Just finished an unprompted study session or offline library review? Record it instantly so your AI Risk Radar captures your hard work.
+        </p>
+    </div>
+
+    <div class="row g-4 mb-5 justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="m-0 fw-bold text-dark">
+                        <i class="bi bi-journal-plus text-primary me-2"></i>Completed Session Details
+                    </h6>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('app.sessions_quick_log') }}">
+                        <!-- Subject Selection -->
+                        <div class="mb-3">
+                            <label for="subject_id" class="form-label fw-bold small text-dark">
+                                Academic Course / Subject <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="subject_id" name="subject_id" required onchange="filterTasksBySubject(this.value)">
+                                <option value="" disabled selected>Select Course...</option>
+                                {% for sub in subjects %}
+                                    <option value="{{ sub.id }}">{{ sub.code }} — {{ sub.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Syllabus Topic -->
+                        <div class="mb-3">
+                            <label for="task_id" class="form-label fw-bold small text-dark">
+                                Covered Syllabus Topic <span class="text-muted fw-normal">(Optional)</span>
+                            </label>
+                            <select class="form-select" id="task_id" name="task_id">
+                                <option value="">-- General Study (No Specific Topic) --</option>
+                                {% for t in tasks %}
+                                    <option value="{{ t.id }}" data-subject="{{ t.subject_id }}">
+                                        [{{ t.difficulty }}] {{ t.title }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label fw-bold small text-dark">
+                                Session Summary / Title
+                            </label>
+                            <input type="text" class="form-control" id="title" name="title"
+                                   placeholder="e.g., Solved Chapter 4 Practice Problems or Library Reading">
+                            <div class="form-text text-muted small">Leave blank to auto-generate a title.</div>
+                        </div>
+
+                        <!-- Date/Time & Duration -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label for="session_time" class="form-label fw-bold small text-dark">
+                                    When Did You Study?
+                                </label>
+                                <input type="datetime-local" class="form-control" id="session_time" name="session_time"
+                                       value="{{ default_time }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="actual_duration_minutes" class="form-label fw-bold small text-dark">
+                                    Duration Studied (Minutes) <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="actual_duration_minutes" name="actual_duration_minutes"
+                                       value="45" min="5" max="360" step="5" required>
+                            </div>
+                        </div>
+
+                        <!-- Quick Duration Preset Chips -->
+                        <div class="mb-4">
+                            <label class="form-label small text-muted d-block mb-1">Quick Duration Presets:</label>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(25)">25m</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(45)">45m</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(60)">60m (1 hr)</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(90)">90m (1.5 hrs)</button>
+                                <button type="button" class="btn btn-outline-secondary" onclick="setDuration(120)">120m (2 hrs)</button>
+                            </div>
+                        </div>
+
+                        <!-- Focus Rating -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-dark d-block">
+                                Focus Quality Rating <span class="text-danger">*</span>
+                            </label>
+                            <div class="d-flex align-items-center gap-3">
+                                {% for r in range(1, 6) %}
+                                <div class="form-check form-check-inline border rounded-3 p-2 px-3 m-0 d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="radio" name="focus_rating" id="quick_focus_{{ r }}" value="{{ r }}" {% if r == 4 %}checked{% endif %}>
+                                    <label class="form-check-label small fw-bold text-dark" for="quick_focus_{{ r }}">
+                                        {{ r }} <i class="bi bi-star-fill text-warning"></i>
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Distractions -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-dark d-block">Distraction Level</label>
+                            <div class="row g-2">
+                                <div class="col-sm-3 col-6">
+                                    <input type="radio" class="btn-check" name="distraction_level" id="qd_none" value="NONE">
+                                    <label class="btn btn-outline-success w-100 py-2 small" for="qd_none">None</label>
+                                </div>
+                                <div class="col-sm-3 col-6">
+                                    <input type="radio" class="btn-check" name="distraction_level" id="qd_low" value="LOW" checked>
+                                    <label class="btn btn-outline-info w-100 py-2 small" for="qd_low">Low</label>
+                                </div>
+                                <div class="col-sm-3 col-6">
+                                    <input type="radio" class="btn-check" name="distraction_level" id="qd_med" value="MEDIUM">
+                                    <label class="btn btn-outline-warning w-100 py-2 small" for="qd_med">Moderate</label>
+                                </div>
+                                <div class="col-sm-3 col-6">
+                                    <input type="radio" class="btn-check" name="distraction_level" id="qd_high" value="HIGH">
+                                    <label class="btn btn-outline-danger w-100 py-2 small" for="qd_high">High</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Energy -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small text-dark d-block">Energy Level</label>
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <input type="radio" class="btn-check" name="energy_level" id="qe_low" value="LOW">
+                                    <label class="btn btn-outline-secondary w-100 py-2 small" for="qe_low">Fatigued</label>
+                                </div>
+                                <div class="col-4">
+                                    <input type="radio" class="btn-check" name="energy_level" id="qe_med" value="MEDIUM" checked>
+                                    <label class="btn btn-outline-primary w-100 py-2 small" for="qe_med">Steady</label>
+                                </div>
+                                <div class="col-4">
+                                    <input type="radio" class="btn-check" name="energy_level" id="qe_high" value="HIGH">
+                                    <label class="btn btn-outline-success w-100 py-2 small" for="qe_high">Peak</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mark Topic Completed -->
+                        <div class="mb-4 p-3 bg-light rounded-3 border">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="mark_task_completed" name="mark_task_completed" value="1">
+                                <label class="form-check-label fw-bold small text-dark" for="mark_task_completed">
+                                    Mark selected topic as Completed & log revision
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="mb-4">
+                            <label for="notes" class="form-label fw-bold small text-dark">
+                                Key Takeaways & Reflection Notes <span class="text-muted fw-normal">(Optional)</span>
+                            </label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3"
+                                      placeholder="Summary of what you worked on, equations reviewed, or practice problems completed..."></textarea>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                            <a href="{{ url_for('app.sessions_index') }}" class="btn btn-light text-muted">
+                                <i class="bi bi-arrow-left me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-warning text-dark px-4 shadow-sm fw-bold">
+                                <i class="bi bi-check2-circle me-1"></i>Save Quick Log
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setDuration(mins) {
+    document.getElementById('actual_duration_minutes').value = mins;
+}
+
+function filterTasksBySubject(subjectId) {
+    const taskSelect = document.getElementById('task_id');
+    const options = taskSelect.options;
+    for (let i = 0; i < options.length; i++) {
+        const opt = options[i];
+        const optSubject = opt.getAttribute('data-subject');
+        if (!optSubject || optSubject === subjectId) {
+            opt.style.display = '';
+        } else {
+            opt.style.display = 'none';
+        }
+    }
+}
+</script>
+{% endblock %}

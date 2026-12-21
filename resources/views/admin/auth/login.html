@@ -1,0 +1,120 @@
+{% extends "layouts/admin/auth.html" %}
+
+{% block title %}Admin Sign In — Smart Study Planner{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-5 col-md-7">
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="card-header bg-white border-0 text-center pt-4 pb-2">
+                <div class="auth-brand-badge mx-auto shadow-sm">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">Admin Portal</h3>
+                <p class="text-muted small mb-0">Smart Study Planner &bull; Academic Management</p>
+            </div>
+
+            <div class="card-body p-4 p-md-5 pt-2">
+                <form method="POST" action="{{ url_for('admin.login') }}" autocomplete="off">
+                    <!-- Email or Username -->
+                    <div class="mb-3">
+                        <label for="identity" class="form-label small fw-semibold text-secondary">
+                            <i class="bi bi-person me-1"></i> Email or Username
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0 text-muted">
+                                <i class="bi bi-envelope"></i>
+                            </span>
+                            <input 
+                                type="text" 
+                                class="form-control bg-light border-start-0 ps-0" 
+                                id="identity" 
+                                name="identity" 
+                                placeholder="admin@smartstudy.com or admin" 
+                                value="{{ identity or 'admin@smartstudy.com' }}"
+                                required 
+                                autofocus
+                            />
+                        </div>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="mb-3">
+                        <label for="password" class="form-label small fw-semibold text-secondary">
+                            <i class="bi bi-key me-1"></i> Password
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0 text-muted">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            <input 
+                                type="password" 
+                                class="form-control bg-light border-start-0 border-end-0 ps-0" 
+                                id="password" 
+                                name="password" 
+                                placeholder="Enter password" 
+                                required
+                            />
+                            <button class="btn btn-light border border-start-0 text-muted" type="button" id="togglePasswordBtn">
+                                <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="rememberMe" name="remember_me" checked>
+                            <label class="form-check-label small text-secondary" for="rememberMe">
+                                Keep session active
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                        <span>Sign In to Dashboard</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
+
+                <!-- Viva / Defense helper credentials box -->
+                <div class="mt-4 p-3 rounded-3 bg-light border border-secondary border-opacity-10 text-center">
+                    <div class="text-uppercase fw-semibold text-secondary" style="font-size: 0.7rem; letter-spacing: 0.5px;">
+                        <i class="bi bi-info-circle me-1 text-primary"></i> Viva / Default Credentials
+                    </div>
+                    <div class="small text-dark mt-1 font-monospace">
+                        <strong>Email:</strong> admin@smartstudy.com<br>
+                        <strong>Password:</strong> admin123
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-footer bg-light border-0 py-3 text-center">
+                <div class="small">
+                    <a class="text-decoration-none text-secondary" href="{{ url_for('landing.home') }}">
+                        <i class="bi bi-house me-1"></i> Return to Public Homepage
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Toggle password visibility
+    const toggleBtn = document.getElementById('togglePasswordBtn');
+    const pwdInput = document.getElementById('password');
+    const toggleIcon = document.getElementById('togglePasswordIcon');
+
+    if (toggleBtn && pwdInput && toggleIcon) {
+        toggleBtn.addEventListener('click', () => {
+            const isPassword = pwdInput.type === 'password';
+            pwdInput.type = isPassword ? 'text' : 'password';
+            toggleIcon.className = isPassword ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    }
+</script>
+{% endblock %}

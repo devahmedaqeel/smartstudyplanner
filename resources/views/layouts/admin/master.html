@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="Smart Study Planner Admin Portal" />
+    <title>{% block title %}Admin Dashboard — Smart Study Planner{% endblock %}</title>
+
+    <!-- Offline Fonts -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/app/css/fonts.css') }}" />
+
+    <!-- Offline SB Admin Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/app/css/styles.css') }}" />
+
+    <!-- Offline Bootstrap Icons -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/app/css/bootstrap-icons.min.css') }}" />
+
+    <style>
+        .sb-topnav .navbar-brand {
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-link.active {
+            color: #fff !important;
+            background-color: rgba(255, 255, 255, 0.08);
+            border-left: 3px solid #0d6efd;
+        }
+
+        .stat-card {
+            border-radius: 0.5rem;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
+        }
+    </style>
+    {% block head_extra %}{% endblock %}
+</head>
+
+<body class="sb-nav-fixed">
+    <!-- Top SB Admin Navigation Bar -->
+    <nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark">
+        <!-- Brand Link -->
+        <a class="navbar-brand ps-3 d-flex align-items-center gap-2" href="{{ url_for('admin.dashboard') }}">
+            <i class="bi bi-mortarboard-fill text-primary"></i>
+            <span>SSP <small class="text-secondary fw-normal fs-6">Admin</small></span>
+        </a>
+
+        <!-- Sidebar Toggle -->
+        <button class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0 text-light" id="sidebarToggle" href="#!">
+            <i class="bi bi-list fs-5"></i>
+        </button>
+
+        <!-- Navbar Search / Status (d-none on mobile) -->
+        <div class="d-none d-md-inline-block ms-auto me-0 me-md-3 my-2 my-md-0">
+
+        </div>
+
+        <!-- Navbar User Menu Dropdown -->
+        <ul class="navbar-nav ms-auto ms-md-0 me-3 me-lg-4">
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" id="navbarDropdown" href="#"
+                    role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="d-none d-lg-inline small text-light">{{ g.current_admin.full_name if g.current_admin
+                        else session.get('admin_name', 'Administrator') }}</span>
+                    <i class="bi bi-person-circle fs-5"></i>
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="navbarDropdown">
+                    <li class="dropdown-header">
+                        <div class="fw-bold">{{ g.current_admin.full_name if g.current_admin else
+                            session.get('admin_name', 'Administrator') }}</div>
+                        <div class="small text-muted">{{ g.current_admin.email if g.current_admin else
+                            session.get('admin_email', 'admin@smartstudy.com') }}</div>
+                    </li>
+                    <li>
+                        <hr class="dropdown-divider" />
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('admin.settings_index') }}">
+                            <i class="bi bi-sliders text-secondary"></i> General Settings
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('admin.profile') }}">
+                            <i class="bi bi-person-gear text-secondary"></i> Profile Settings
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2" href="{{ url_for('landing.home') }}"
+                            target="_blank">
+                            <i class="bi bi-box-arrow-up-right text-secondary"></i> View Homepage
+                        </a>
+                    </li>
+                    <li>
+                        <hr class="dropdown-divider" />
+                    </li>
+                    <li>
+                        <a class="dropdown-item text-danger d-flex align-items-center gap-2"
+                            href="{{ url_for('admin.logout') }}">
+                            <i class="bi bi-box-arrow-right"></i> Sign Out
+                        </a>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Layout Sidenav Container -->
+    <div id="layoutSidenav">
+        <!-- Sidebar Navigation -->
+        <div id="layoutSidenav_nav">
+            <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
+                <div class="sb-sidenav-menu">
+                    <div class="nav">
+                        <!-- Core Heading -->
+                        <div class="sb-sidenav-menu-heading">Core</div>
+                        <a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}"
+                            href="{{ url_for('admin.dashboard') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-speedometer2"></i></div>
+                            Dashboard
+                        </a>
+
+                        <!-- Management Heading -->
+                        <div class="sb-sidenav-menu-heading">Academic Management</div>
+                        <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.users_') %}active{% endif %}"
+                            href="{{ url_for('admin.users_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-people"></i></div>
+                            Students Management
+                        </a>
+
+                        <!-- Configuration Heading -->
+                        <div class="sb-sidenav-menu-heading">Configuration</div>
+                        <a class="nav-link {% if request.endpoint == 'admin.settings_index' %}active{% endif %}"
+                            href="{{ url_for('admin.settings_index') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-sliders"></i></div>
+                            General Settings
+                        </a>
+                        <a class="nav-link {% if request.endpoint == 'admin.profile' %}active{% endif %}"
+                            href="{{ url_for('admin.profile') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-person-gear"></i></div>
+                            Admin Profile
+                        </a>
+                </div>
+                <!-- Sidenav Footer -->
+                <div class="sb-sidenav-footer">
+                    <div class="small">Logged in as:</div>
+                    <div class="fw-bold text-light text-truncate">{{ g.current_admin.full_name if g.current_admin else
+                        session.get('admin_name', 'System Administrator') }}</div>
+                    <span class="badge bg-secondary text-uppercase" style="font-size: 0.65rem;">Administrator</span>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Sidenav Main Content -->
+        <div id="layoutSidenav_content">
+            <main>
+                <div class="container-fluid px-4 py-4">
+                    <!-- Flashed Notifications -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category if category in ['success', 'danger', 'warning', 'info'] else 'primary' }} alert-dismissible fade show shadow-sm"
+                        role="alert">
+                        <div class="d-flex align-items-center gap-2">
+                            {% if category == 'success' %}
+                            <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                            {% elif category == 'danger' %}
+                            <i class="bi bi-exclamation-triangle-fill text-danger fs-5"></i>
+                            {% elif category == 'warning' %}
+                            <i class="bi bi-exclamation-circle-fill text-warning fs-5"></i>
+                            {% else %}
+                            <i class="bi bi-info-circle-fill text-primary fs-5"></i>
+                            {% endif %}
+                            <div>{{ message }}</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+
+                    <!-- Page Specific Content -->
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+
+            <!-- Sticky/Clean Footer -->
+            <footer class="py-3 bg-light mt-auto border-top">
+                <div class="container-fluid px-4">
+                    <div
+                        class="d-flex flex-column flex-md-row align-items-center justify-content-between small text-muted">
+                        <div>&copy; 2026 Smart Study Planner &bull; Final Year Project (FYP)</div>
+                        <div>
+                            <span>Software Engineering &bull; University of Kotli Azad Jammu and Kashmir</span>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Offline Bootstrap 5 JS Bundle -->
+    <script src="{{ url_for('static', filename='themes/app/js/bootstrap.bundle.min.js') }}"></script>
+    <!-- Offline SB Admin JS -->
+    <script src="{{ url_for('static', filename='themes/app/js/scripts.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

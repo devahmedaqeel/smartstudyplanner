@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Smart Study Planner with AI Recommendations and AI Study Risk & Readiness Radar - Final Year Project 2026">
+    <title>{% block title %}Smart Study Planner — AI Risk & Readiness Radar{% endblock %}</title>
+
+    <!-- Local Web Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/landing/css/fonts.css') }}">
+
+    <!-- Local Bootstrap 5.3.3 CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/landing/css/bootstrap.min.css') }}">
+
+    <!-- Local Bootstrap Icons CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='themes/landing/css/bootstrap-icons.min.css') }}">
+
+    <!-- Custom Modern Styling -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+
+<body>
+    <!-- Top Sticky Navbar -->
+    <nav
+        class="navbar navbar-expand-lg sticky-top border-bottom border-light-subtle bg-white bg-opacity-90 backdrop-blur shadow-2xs">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark"
+                href="{{ url_for('landing.home') }}">
+                <div class="brand-logo-badge">
+                    <i class="bi bi-mortarboard-fill text-primary"></i>
+                </div>
+                <span>Smart<span class="text-primary">Study</span>Planner</span>
+            </a>
+
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false"
+                aria-label="Toggle navigation">
+                <i class="bi bi-list fs-3"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-3">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#hero">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#radar">Risk Radar</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#features">Features</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#workflow">How It Works</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#architecture">Architecture</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#team">FYP Team</a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2">
+                    <span
+                        class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 fw-semibold d-none d-lg-inline-block">
+                        <i class="bi bi-mortarboard-fill me-1"></i> FYP 2026
+                    </span>
+                    <a href="{{ url_for('app.dashboard') }}"
+                        class="btn btn-primary btn-sm px-3 rounded-pill fw-semibold shadow-sm d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-speedometer2"></i>
+                        <span>Student App</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-top border-light-subtle bg-white pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row g-4 justify-content-between">
+                <div class="col-lg-4">
+                    <div class="d-flex align-items-center gap-2 fw-bold fs-5 mb-3 text-dark">
+                        <i class="bi bi-mortarboard-fill text-primary"></i>
+                        <span>Smart<span class="text-primary">Study</span>Planner</span>
+                    </div>
+                    <p class="text-secondary small pe-lg-4">
+                        An intelligent academic management system featuring the <strong>AI Study Risk & Readiness
+                            Radar</strong>.
+                        Proactively diagnoses exam unpreparedness, explains root causes, and generates actionable
+                        recovery plans before it's too late.
+                    </p>
+                    <div class="d-flex gap-2 mt-3">
+                        <span class="badge bg-light border border-secondary-subtle text-secondary">Flask 3.x</span>
+                        <span class="badge bg-light border border-secondary-subtle text-secondary">Bootstrap 5.3</span>
+                        <span class="badge bg-light border border-secondary-subtle text-secondary">Deterministic
+                            AI</span>
+                    </div>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <h6 class="fw-bold mb-3 text-uppercase text-secondary small tracking-wide">Key Capabilities</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2 text-secondary">
+                        <li><i class="bi bi-check2 text-primary me-1"></i> AI Risk & Readiness Radar</li>
+                        <li><i class="bi bi-check2 text-primary me-1"></i> Explainability Diagnostics</li>
+                        <li><i class="bi bi-check2 text-primary me-1"></i> 1-Click Recovery Plans</li>
+                        <li><i class="bi bi-check2 text-primary me-1"></i> Missed Session Tracking</li>
+                        <li><i class="bi bi-check2 text-primary me-1"></i> Smart Task Prioritization</li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-lg-2">
+                    <h6 class="fw-bold mb-3 text-uppercase text-secondary small tracking-wide">Portals</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a href="{{ url_for('app.dashboard') }}" class="text-decoration-none text-secondary"><i
+                                    class="bi bi-speedometer2 text-primary me-1"></i> Student App</a></li>
+                        <li><a href="{{ url_for('app.login') }}" class="text-decoration-none text-secondary"><i
+                                    class="bi bi-box-arrow-in-right text-primary me-1"></i> Student Login</a></li>
+                        <li><a href="{{ url_for('app.register') }}" class="text-decoration-none text-secondary"><i
+                                    class="bi bi-person-plus text-primary me-1"></i> Register</a></li>
+                        <li><a href="{{ url_for('admin.dashboard') }}" class="text-decoration-none text-secondary"><i
+                                    class="bi bi-shield-lock text-primary me-1"></i> Admin Panel</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-lg-3">
+                    <h6 class="fw-bold mb-3 text-uppercase text-secondary small tracking-wide">Academic Affiliation</h6>
+                    <p class="small text-secondary mb-1"><strong>Final Year Project (2026)</strong></p>
+                    <p class="small text-secondary mb-1">Department of Software Engineering</p>
+                    <p class="small text-secondary mb-1">University of Kotli Azad Jammu and Kashmir</p>
+                    <p class="small text-muted mt-2">Supervisor: Mr. Saim Qureshi</p>
+                </div>
+            </div>
+
+            <hr class="my-4 border-light-subtle">
+
+            <div
+                class="d-flex flex-column flex-md-row justify-content-between align-items-center small text-secondary gap-2">
+                <div>&copy; 2026 Smart Study Planner. Built by Shahzaib Jameel (06) & Ahsan Faryad (10).</div>
+                <div>All rights reserved &bull; Department of Software Engineering, UoK AJK.</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Local Bootstrap 5.3.3 JS Bundle -->
+    <script src="{{ url_for('static', filename='themes/landing/js/bootstrap.bundle.min.js') }}"></script>
+
+    <!-- Custom App Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

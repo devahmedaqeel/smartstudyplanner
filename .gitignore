@@ -1,0 +1,10 @@
+# Python virtual environment (each computer creates its own with start.bat)
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Secret keys (API keys live here - never upload to a PUBLIC repository)
+.env

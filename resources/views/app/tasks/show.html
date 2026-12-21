@@ -1,0 +1,291 @@
+{% extends "layouts/app/master.html" %}
+
+{% block title %}{{ task.title }} — Syllabus Topic — {{ settings.title }}{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1 small">
+                <li class="breadcrumb-item"><a href="{{ url_for('app.dashboard') }}" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('app.tasks_index') }}" class="text-decoration-none">Tasks & Syllabus</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ task.title }}</li>
+            </ol>
+        </nav>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h1 class="h3 fw-bold mb-0 text-dark">{{ task.title }}</h1>
+            {% set status_info = status_map.get(task.task_status, {'badge': 'secondary', 'label': task.task_status}) %}
+            <span class="badge bg-{{ status_info.badge }}-subtle text-{{ status_info.badge }} border border-{{ status_info.badge }}-subtle rounded-pill px-3 py-1">
+                <i class="bi {{ status_info.icon }} me-1"></i>{{ status_info.label }}
+            </span>
+            {% if task.is_overdue %}
+                <span class="badge bg-danger text-white rounded-pill px-3 py-1">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>Overdue
+                </span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <!-- Spaced Repetition Revision Button -->
+        <form method="POST" action="{{ url_for('app.tasks_record_revision', task_id=task.id) }}">
+            <button type="submit" class="btn btn-outline-primary px-3 rounded-pill fw-semibold shadow-sm d-inline-flex align-items-center gap-2" title="Log Spaced Repetition Revision Session">
+                <i class="bi bi-repeat"></i>
+                <span>Log Revision ({{ task.revision_count }})</span>
+            </button>
+        </form>
+
+        <a href="{{ url_for('app.tasks_edit', task_id=task.id) }}" class="btn btn-light border px-3 rounded-pill fw-semibold shadow-sm d-inline-flex align-items-center gap-2">
+            <i class="bi bi-pencil-fill"></i>
+            <span>Edit</span>
+        </a>
+
+        <button type="button" class="btn btn-light border text-danger px-3 rounded-pill fw-semibold shadow-sm d-inline-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#deleteTaskModal">
+            <i class="bi bi-trash-fill"></i>
+            <span>Delete</span>
+        </button>
+    </div>
+</div>
+
+<!-- Main Topic Overview Cards -->
+<div class="row g-4 mb-4">
+    <!-- Left Column: Topic Details & Cognitive Profile -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
+            <div class="card-body p-4">
+                <!-- Subject Badge Banner -->
+                <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom border-light-subtle flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="rounded-circle d-inline-block" style="width: 12px; height: 12px; background-color: {{ task.color_accent }};"></span>
+                        <a href="{{ url_for('app.subjects_show', subject_id=task.subject_id) }}" class="fw-bold text-dark text-decoration-none">
+                            {{ task.subject_name }}
+                        </a>
+                        {% if task.subject_code %}
+                            <span class="badge bg-light text-secondary border rounded-pill">{{ task.subject_code }}</span>
+                        {% endif %}
+                    </div>
+                    {% if task.exam_title %}
+                        <div class="badge bg-purple-subtle text-purple border rounded-pill px-3 py-1" style="background-color: #f3e8ff; color: #7e22ce;">
+                            <i class="bi bi-file-earmark-text me-1"></i>Linked Exam: {{ task.exam_title }} ({{ task.exam_date[:10] }})
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Description / Notes -->
+                <div class="mb-4">
+                    <h6 class="fw-bold text-dark mb-2">Topic Overview & Syllabus Notes</h6>
+                    {% if task.description %}
+                        <p class="text-secondary mb-0" style="white-space: pre-line;">{{ task.description }}</p>
+                    {% else %}
+                        <p class="text-muted small fst-italic mb-0">No additional syllabus notes provided for this topic.</p>
+                    {% endif %}
+                </div>
+
+                <hr class="text-light-subtle my-4">
+
+                <!-- Cognitive Load Matrix -->
+                <h6 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-cpu text-primary"></i> Cognitive Load & Preparedness Profile
+                </h6>
+                <div class="row g-3">
+                    <div class="col-sm-6 col-md-3">
+                        <div class="p-3 bg-light rounded-3 text-center h-100">
+                            <div class="text-muted small mb-1">Difficulty</div>
+                            {% set diff_info = difficulty_map.get(task.difficulty, {'badge': 'secondary', 'label': task.difficulty, 'icon': 'bi-dash'}) %}
+                            <span class="badge bg-{{ diff_info.badge }}-subtle text-{{ diff_info.badge }} border border-{{ diff_info.badge }}-subtle rounded-pill px-2 py-1">
+                                <i class="bi {{ diff_info.icon }} me-1"></i>{{ diff_info.label }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-md-3">
+                        <div class="p-3 bg-light rounded-3 text-center h-100">
+                            <div class="text-muted small mb-1">Priority</div>
+                            {% set prio_info = priority_map.get(task.priority, {'badge': 'secondary', 'label': task.priority}) %}
+                            <span class="badge bg-{{ prio_info.badge }}-subtle text-{{ prio_info.badge }} border border-{{ prio_info.badge }}-subtle rounded-pill px-2 py-1">
+                                {{ prio_info.label }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-md-3">
+                        <div class="p-3 bg-light rounded-3 text-center h-100">
+                            <div class="text-muted small mb-1">Prior Knowledge</div>
+                            {% set know_info = knowledge_map.get(task.prior_knowledge, {'label': task.prior_knowledge}) %}
+                            <div class="fw-bold text-dark small">{{ know_info.label }}</div>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6 col-md-3">
+                        <div class="p-3 bg-light rounded-3 text-center h-100">
+                            <div class="text-muted small mb-1">Confidence Rating</div>
+                            <div class="text-warning small">
+                                {% for star in range(1, 6) %}
+                                    {% if star <= task.confidence_rating %}
+                                        <i class="bi bi-star-fill"></i>
+                                    {% else %}
+                                        <i class="bi bi-star text-secondary opacity-25"></i>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            <div class="fw-bold text-dark small mt-1">{{ task.confidence_rating }} / 5 Stars</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Study History / Sessions Block -->
+        <div class="card border-0 shadow-sm rounded-4 bg-white">
+            <div class="card-header bg-white border-bottom border-light-subtle py-3 px-4 d-flex justify-content-between align-items-center">
+                <h5 class="card-title fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-clock-history text-primary"></i> Study History & Logged Blocks
+                </h5>
+                <span class="badge bg-light text-secondary border rounded-pill">{{ sessions|length }} Sessions</span>
+            </div>
+            <div class="card-body p-0">
+                {% if sessions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light small text-uppercase text-secondary">
+                                <tr>
+                                    <th class="ps-4">Date & Time</th>
+                                    <th>Session Title</th>
+                                    <th>Duration</th>
+                                    <th>Focus Rating</th>
+                                    <th>Distraction</th>
+                                    <th class="pe-4">Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for sess in sessions %}
+                                <tr>
+                                    <td class="ps-4 small fw-semibold text-dark">{{ sess.start_time[:16] }}</td>
+                                    <td class="small">{{ sess.title }}</td>
+                                    <td class="small">{{ sess.actual_duration_minutes or sess.duration_minutes }}m</td>
+                                    <td>
+                                        <span class="badge bg-primary-subtle text-primary rounded-pill">
+                                            {{ sess.focus_rating }}/5 Focus
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-secondary border rounded-pill">
+                                            {{ sess.distraction_level or 'Low' }}
+                                        </span>
+                                    </td>
+                                    <td class="pe-4 small text-muted text-truncate" style="max-width: 200px;">
+                                        {{ sess.notes or '—' }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <div class="avatar-lg rounded-circle bg-light text-muted d-inline-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px;">
+                            <i class="bi bi-hourglass-split fs-3"></i>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1">No Study Sessions Logged Yet</h6>
+                        <p class="text-secondary small mb-0">When you dedicate study blocks to this topic, logged focus ratings and session analytics will show here.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Status & Spaced Repetition Panel -->
+    <div class="col-lg-4">
+        <!-- Quick Status Card -->
+        <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
+            <div class="card-body p-4">
+                <h6 class="fw-bold text-dark mb-3">Topic Progress Control</h6>
+                <form method="POST" action="{{ url_for('app.tasks_update_status', task_id=task.id) }}" class="mb-3">
+                    <label for="task_status" class="form-label small text-secondary fw-semibold">Update Progress State:</label>
+                    <div class="input-group">
+                        <select name="task_status" id="task_status" class="form-select rounded-start-3 shadow-none">
+                            <option value="PENDING" {% if task.task_status == 'PENDING' %}selected{% endif %}>Pending</option>
+                            <option value="IN_PROGRESS" {% if task.task_status == 'IN_PROGRESS' %}selected{% endif %}>In Progress</option>
+                            <option value="COMPLETED" {% if task.task_status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary rounded-end-3 px-3">Update</button>
+                    </div>
+                </form>
+
+                <hr class="text-light-subtle my-3">
+
+                <!-- Quick Confidence Adjuster -->
+                <form method="POST" action="{{ url_for('app.tasks_update_confidence', task_id=task.id) }}">
+                    <label for="conf_rating" class="form-label small text-secondary fw-semibold">Adjust Confidence Rating:</label>
+                    <div class="input-group">
+                        <select name="confidence_rating" id="conf_rating" class="form-select rounded-start-3 shadow-none">
+                            {% for star in range(1, 6) %}
+                            <option value="{{ star }}" {% if task.confidence_rating == star %}selected{% endif %}>{{ star }} Star{% if star > 1 %}s{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-warning rounded-end-3 px-3">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Schedule & Duration Summary Card -->
+        <div class="card border-0 shadow-sm rounded-4 bg-white">
+            <div class="card-body p-4">
+                <h6 class="fw-bold text-dark mb-3">Schedule & Timing</h6>
+                <ul class="list-unstyled mb-0 d-flex flex-column gap-3 small">
+                    <li class="d-flex justify-content-between align-items-center">
+                        <span class="text-secondary">Target Deadline:</span>
+                        <span class="fw-semibold {% if task.is_overdue %}text-danger{% else %}text-dark{% endif %}">{{ task.deadline }}</span>
+                    </li>
+                    <li class="d-flex justify-content-between align-items-center">
+                        <span class="text-secondary">Estimated Duration:</span>
+                        <span class="fw-semibold text-dark">{{ task.estimated_duration_minutes }} Minutes</span>
+                    </li>
+                    <li class="d-flex justify-content-between align-items-center">
+                        <span class="text-secondary">Actual Time Logged:</span>
+                        <span class="fw-semibold text-dark">{{ task.actual_duration_minutes }} Minutes</span>
+                    </li>
+                    <li class="d-flex justify-content-between align-items-center">
+                        <span class="text-secondary">Spaced Repetitions:</span>
+                        <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3">{{ task.revision_count }} Completed</span>
+                    </li>
+                    {% if task.completed_at %}
+                    <li class="d-flex justify-content-between align-items-center">
+                        <span class="text-secondary">Completion Date:</span>
+                        <span class="fw-semibold text-success">{{ task.completed_at[:16] }}</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade text-start" id="deleteTaskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger d-flex align-items-center gap-2">
+                    <i class="bi bi-exclamation-triangle-fill"></i> Confirm Topic Deletion
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-3">
+                <p class="mb-2">Are you sure you want to permanently delete this syllabus topic?</p>
+                <div class="p-3 bg-light rounded-3">
+                    <div class="fw-bold text-dark">{{ task.title }}</div>
+                    <div class="small text-secondary">{{ task.subject_name }}</div>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="{{ url_for('app.tasks_delete', task_id=task.id) }}">
+                    <button type="submit" class="btn btn-danger rounded-pill px-4 fw-semibold">Delete Topic</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
