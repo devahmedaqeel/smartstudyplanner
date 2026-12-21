@@ -45,9 +45,24 @@ def main():
                         sys.exit(f"STOPPED: {os.path.relpath(path, ROOT)} looks like it contains an API key.")
             files.append(path)
 
+    # Write a clean client .env: only the Gemini settings, debug off, and an empty
+    # SECRET_KEY (each installation then generates its own private one).
+    env = dotenv_values(env_path)
+    client_env = (
+        "# Smart Study Planner settings. KEEP THIS FILE PRIVATE (contains the API key).\n"
+        "SECRET_KEY=\n"
+        "FLASK_DEBUG=False\n"
+        f"GEMINI_API_KEY={env['GEMINI_API_KEY'].strip()}\n"
+        f"GEMINI_MODEL={(env.get('GEMINI_MODEL') or 'gemini-2.5-flash').strip()}\n"
+        f"GEMINI_BACKUP_MODELS={(env.get('GEMINI_BACKUP_MODELS') or 'gemini-3.5-flash-lite,gemini-flash-lite-latest').strip()}\n"
+    )
+
     with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED) as zf:
         for path in files:
+            if path == env_path:
+                continue  # replaced by the clean client .env below
             zf.write(path, os.path.join("SmartStudyPlanner", os.path.relpath(path, ROOT)))
+        zf.writestr("SmartStudyPlanner/.env", client_env)
 
     print(f"Created {OUTPUT} with {len(files)} files (includes .env with the Gemini key).")
     print("Share it ONLY with the intended client.")

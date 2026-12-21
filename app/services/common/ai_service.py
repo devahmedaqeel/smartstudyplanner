@@ -19,7 +19,9 @@ import json
 import time
 from collections import deque
 
-from app.services.common.llm_client import ChatCompletionClient, GEMINI_ENDPOINT, OPENAI_ENDPOINT
+from app.services.common.llm_client import (
+    ChatCompletionClient, GEMINI_ENDPOINT, OPENAI_ENDPOINT, NETWORK_ERROR, INVALID_KEY,
+)
 
 try:
     from flask import current_app
@@ -35,8 +37,9 @@ class AIService:
     DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
     DEFAULT_GEMINI_BACKUP_MODELS = "gemini-3.5-flash-lite,gemini-flash-lite-latest"
 
-    # After a live AI failure, skip live AI for this many seconds so pages do not
-    # keep waiting on a broken connection (they use the offline engine instead).
+    # When there is no internet or the key is invalid, skip live AI for this many
+    # seconds so pages do not keep waiting (they use the offline engine instead).
+    # A busy/slow Gemini does NOT trigger this: the next request simply tries again.
     FAILURE_COOLDOWN_SECONDS = 30
 
     # Dashboard advice is cached for this many seconds (see generate_dashboard_recommendation)
@@ -161,11 +164,7 @@ class AIService:
             return None
         cls._recent_request_times.append(now)
 
-        text = cls._call_direct(messages, temperature, max_tokens, json_mode, timeout)
-
-        if not text:
-            cls.last_failure_time = time.time()
-        return text
+        return cls._call_direct(messages, temperature, max_tokens, json_mode, timeout)
 
     @classmethod
     def _call_direct(cls, messages, temperature, max_tokens, json_mode, timeout):
@@ -184,6 +183,8 @@ class AIService:
             cls.last_model_used = result.model
             return result.text
         print(f"[AIService] Live AI unavailable ({result.error}), using offline fallback.")
+        if result.error in (NETWORK_ERROR, INVALID_KEY):
+            cls.last_failure_time = time.time()
         return None
 
     @classmethod
